@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  TAHAP 4: HALAMAN MATERI
+  Dua tampilan dalam satu file:
+   (1) DAFTAR BAB  -> kartu-kartu bab + pencarian + filter status
+   (2) PEMBACA BAB -> tab Bacaan | PDF | Video | Latihan
+  Berpindah tampilan memakai alamat "#bab-5" (hash), jadi tombol
+  Kembali browser berfungsi dan dashboard bisa menaut langsung
+  ke satu bab (materi.html#bab-5).
+  Kerangka (sidebar, menu bawah) sama dengan dashboard.html.
+============================================================= -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Materi | Ruang Informatika</title>
+
+  <!-- FAVICON: ikon kecil di tab browser. Ikon ada di folder img -->
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="theme-color" content="#009fe8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Alfa+Slab+One&display=swap" rel="stylesheet">
+
+  <style>
+    /* ---------- 1. VARIABEL & DASAR (sama dengan halaman lain) ---------- */
+    :root {
+      --biru:#009fe8; --biru-tua:#0086c4; --biru-muda:#e6f5fd;
+      --teks:#1b3a5c; --redup:#7a93ad; --garis:#c5d6ea; --latar:#f5f7fb;
+      --hijau:#1e9e5a; --merah:#d64545; --radius:6px; --lebar-menu:240px;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    [hidden] { display:none !important; }
+    body { font-family:'Open Sans',system-ui,sans-serif; color:var(--teks); background:var(--latar); }
+    a { color:inherit; text-decoration:none; }
+    button, input { font-family:inherit; }
+    button { cursor:pointer; }
+    :focus-visible { outline:3px solid #ffb84d; outline-offset:2px; }
+    .ikon { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+
+    /* ---------- 2. KERANGKA (sidebar, bar HP, menu bawah) ---------- */
+    .app { display:grid; grid-template-columns:var(--lebar-menu) 1fr; min-height:100vh; }
+    .sidebar { position:sticky; top:0; height:100vh; background:var(--biru); color:#fff; display:flex; flex-direction:column; padding:24px 16px; }
+    .logo { font-family:'Alfa Slab One',Georgia,serif; font-size:20px; line-height:1.2; padding:0 10px 28px; display:block; }
+    .menu { display:flex; flex-direction:column; gap:4px; }
+    .menu a { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:4px; font-size:14px; font-weight:600; color:rgba(255,255,255,.92); transition:background .18s; }
+    .menu a[aria-current="page"] { background:#fff; color:var(--biru); }
+    .keluar { margin-top:auto; display:flex; align-items:center; gap:12px; padding:12px 14px; border:none; background:none; color:#fff; font-size:14px; font-weight:600; border-radius:4px; }
+    .bar-hp, .menu-bawah { display:none; }
+
+    /* ---------- 3. ISI HALAMAN ---------- */
+    .utama { padding:32px 36px 48px; min-width:0; }
+    .judul-halaman h1 { font-size:24px; }
+    .judul-halaman p { color:var(--redup); font-size:14px; margin:2px 0 20px; }
+    .kartu { background:#fff; border:1px solid var(--garis); border-radius:var(--radius); padding:20px; }
+    .tombol { display:inline-block; padding:10px 20px; border-radius:3px; font-size:13px; font-weight:700; border:none; background:var(--biru); color:#fff; transition:background .18s, transform .18s, box-shadow .18s; }
+    .tombol:hover { background:var(--biru-tua); }
+    .tombol:disabled { background:#e3ecf6; color:var(--redup); cursor:default; }
+    .bar { height:8px; border-radius:99px; background:#e3ecf6; overflow:hidden; }
+    .bar i { display:block; height:100%; background:var(--biru); border-radius:99px; transition:width .3s; }
+    .bar.hijau i { background:var(--hijau); }
+    .label { font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; background:var(--biru-muda); color:var(--biru-tua); white-space:nowrap; }
+    .label.selesai { background:#e3f6ec; color:var(--hijau); }
+    .label.belum { background:#eef2f7; color:var(--redup); }
+    .kosong { color:var(--redup); text-align:center; padding:32px 12px; grid-column:1/-1; }
+
+    /* ---------- 4. DAFTAR BAB ---------- */
+    .alat { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:20px; }
+    .cari { flex:1 1 240px; max-width:360px; height:44px; padding:0 16px; font-size:15px; color:var(--teks); background:#fff; border:1px solid var(--garis); border-radius:3px; }
+    .cari:focus { outline:none; border-color:var(--biru); box-shadow:0 0 0 2px rgba(0,159,232,.2); }
+    .chips { display:flex; gap:8px; flex-wrap:wrap; }
+    .chip { border:1px solid var(--garis); background:#fff; color:var(--redup); padding:9px 16px; border-radius:99px; font-size:13px; font-weight:600; transition:all .18s; }
+    .chip[aria-pressed="true"] { background:var(--biru); border-color:var(--biru); color:#fff; }
+
+    .grid-bab { display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:16px; }
+    .bab-kartu { display:flex; flex-direction:column; gap:10px; background:#fff; border:1px solid var(--garis); border-radius:var(--radius); padding:20px; transition:box-shadow .2s, transform .2s, border-color .2s; }
+    .bab-atas { display:flex; justify-content:space-between; align-items:center; }
+    .nomor { font-size:13px; font-weight:700; color:var(--biru); }
+    .bab-kartu h3 { font-size:16px; line-height:1.4; }
+    .bab-kartu p { font-size:13px; color:var(--redup); flex:1; }
+    .jenis { display:flex; gap:6px; flex-wrap:wrap; }
+    .jenis span { font-size:11px; font-weight:600; padding:2px 8px; border-radius:4px; background:var(--latar); color:var(--teks); border:1px solid #e3ecf6; }
+    .persen { display:flex; justify-content:space-between; font-size:12px; color:var(--redup); margin-top:-4px; }
+    .aksi { display:block; text-align:center; padding:10px; border-radius:3px; background:var(--biru); color:#fff; font-size:13px; font-weight:700; }
+
+    /* ---------- 5. PEMBACA BAB ---------- */
+    .kembali { display:inline-flex; align-items:center; gap:6px; color:var(--biru); font-weight:600; font-size:14px; margin-bottom:14px; }
+    .kembali:hover { text-decoration:underline; }
+    .kepala-baca h1 { font-size:22px; margin:2px 0 10px; }
+    .kepala-baca .bar { max-width:360px; }
+    .tab-bar { display:flex; gap:4px; margin:20px 0 16px; border-bottom:1px solid var(--garis); overflow-x:auto; }
+    .tab { border:none; background:none; padding:12px 18px; font-size:14px; font-weight:600; color:var(--redup); border-bottom:3px solid transparent; white-space:nowrap; }
+    .tab[aria-selected="true"] { color:var(--biru); border-bottom-color:var(--biru); }
+
+    .bacaan { line-height:1.8; font-size:15px; max-width:70ch; }
+    .bacaan h3 { margin:20px 0 6px; font-size:17px; }
+    .bacaan h3:first-child { margin-top:0; }
+    .bacaan ul { padding-left:22px; margin:6px 0; }
+    .berkas { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+    .berkas b { display:block; }
+    .berkas span { font-size:13px; color:var(--redup); }
+    .video { position:relative; aspect-ratio:16/9; max-width:760px; border-radius:var(--radius); overflow:hidden; background:#000; }
+    .video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+
+    /* Latihan soal */
+    .soal { margin-bottom:22px; max-width:640px; }
+    .soal p { font-weight:700; margin-bottom:10px; }
+    .opsi { display:block; width:100%; text-align:left; padding:12px 16px; margin-bottom:8px; background:#fff; border:1.5px solid var(--garis); border-radius:6px; font-size:14px; color:var(--teks); transition:border-color .18s, background .18s; }
+    .opsi:disabled { cursor:default; }
+    .opsi.benar { border-color:var(--hijau); background:#e9f8f0; font-weight:600; }
+    .opsi.salah { border-color:var(--merah); background:#fdecec; }
+    .penjelasan { font-size:13px; color:var(--redup); background:var(--latar); padding:10px 14px; border-radius:6px; margin-top:4px; }
+    .skor-akhir { font-size:18px; font-weight:700; color:var(--biru); }
+    .bawah-baca { margin-top:20px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+
+    @media (hover:hover) {
+      .menu a:not([aria-current]):hover, .keluar:hover { background:rgba(255,255,255,.16); }
+      .bab-kartu:hover { transform:translateY(-4px); border-color:var(--biru); box-shadow:0 10px 24px rgba(0,159,232,.15); }
+      .tombol:not(:disabled):hover, .aksi:hover { transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,159,232,.35); }
+      .chip:hover:not([aria-pressed="true"]), .opsi:not(:disabled):hover { border-color:var(--biru); }
+      .tab:hover { color:var(--biru); }
+    }
+    .tombol:active, .aksi:active { transform:scale(.97); }
+
+    /* ---------- 6. RESPONSIF ---------- */
+    @media (max-width:900px) {
+      .app { grid-template-columns:1fr; }
+      .sidebar { display:none; }
+      .bar-hp { display:flex; justify-content:space-between; align-items:center; background:var(--biru); color:#fff; padding:14px 20px; }
+      .bar-hp .logo { padding:0; font-size:18px; }
+      .bar-hp button { background:none; border:1px solid rgba(255,255,255,.7); color:#fff; padding:6px 14px; border-radius:3px; font-size:13px; font-weight:600; }
+      .utama { padding:20px 16px 96px; }
+      .menu-bawah { display:grid; grid-template-columns:repeat(6,1fr); position:fixed; left:0; right:0; bottom:0; z-index:10; background:#fff; border-top:1px solid var(--garis); padding:6px 4px max(6px, env(safe-area-inset-bottom)); }
+      .menu-bawah a { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 0; font-size:11px; font-weight:600; color:var(--redup); }
+      .menu-bawah a[aria-current="page"] { color:var(--biru); }
+      .judul-halaman h1 { font-size:20px; }
+      .cari { max-width:none; }
+    }
+    @media (prefers-reduced-motion:reduce) { * { transition:none !important; transform:none !important; } }
+  </style>
+  <script src="js/config.js"></script>
+  <script src="js/app.js" data-peran="siswa"></script>
+  <script src="js/lms.js"></script>
+</head>
+
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-task" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h14"/></symbol>
+    <symbol id="i-cbt" viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"/></symbol>
+    <symbol id="i-nilai" viewBox="0 0 24 24"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></symbol>
+  </svg>
+
+  <div class="bar-hp">
+    <a href="dashboard.html" class="logo">Ruang Informatika</a>
+    <button type="button" id="keluarHp">Keluar</button>
+  </div>
+
+  <div class="app">
+    <aside class="sidebar">
+      <a href="dashboard.html" class="logo">Ruang Informatika</a>
+      <nav class="menu" id="menuSamping" aria-label="Menu utama"></nav>
+      <button type="button" class="keluar" id="keluarLaptop"><svg class="ikon"><use href="#i-out"/></svg> Keluar</button>
+    </aside>
+
+    <main class="utama">
+
+      <!-- ===== TAMPILAN 1: DAFTAR BAB ===== -->
+      <section id="tampilDaftar">
+        <div class="judul-halaman">
+          <h1>Materi</h1>
+          <p>Pilih bab untuk mulai belajar. Progresmu tersimpan otomatis.</p>
+        </div>
+        <div class="alat">
+          <input type="search" class="cari" id="cari" placeholder="Cari materi..." aria-label="Cari materi">
+          <div class="chips" id="chips">
+            <button type="button" class="chip" data-f="semua" aria-pressed="true">Semua</button>
+            <button type="button" class="chip" data-f="sedang" aria-pressed="false">Sedang dipelajari</button>
+            <button type="button" class="chip" data-f="belum" aria-pressed="false">Belum dimulai</button>
+            <button type="button" class="chip" data-f="selesai" aria-pressed="false">Selesai</button>
+          </div>
+        </div>
+        <div class="grid-bab" id="gridBab"></div>
+      </section>
+
+      <!-- ===== TAMPILAN 2: PEMBACA BAB ===== -->
+      <section id="tampilBaca" hidden>
+        <a href="#daftar" class="kembali">← Semua materi</a>
+        <div class="kartu">
+          <div class="kepala-baca">
+            <span class="nomor" id="bacaNomor"></span>
+            <h1 id="bacaJudul"></h1>
+            <div class="bar" id="bacaBar"><i></i></div>
+          </div>
+          <div class="tab-bar" id="tabBar" role="tablist"></div>
+          <div id="panel"></div>
+          <div class="bawah-baca">
+            <button type="button" class="tombol" id="tombolSelesai">Tandai selesai</button>
+            <span id="infoSelesai" style="font-size:13px;color:var(--redup)"></span>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <nav class="menu-bawah" id="menuBawah" aria-label="Menu utama"></nav>
+
+  <script>
+    /* ============================================================
+       JAVASCRIPT HALAMAN MATERI
+       1. Akun & menu (sama dengan dashboard)
+       2. DATA MATERI  <- guru mengisi di sini
+       3. Progres belajar (disimpan di browser)
+       4. Tampilan daftar bab (cari + filter)
+       5. Tampilan pembaca bab (tab, PDF, video, latihan)
+       6. Pindah tampilan lewat alamat #bab-5
+    ============================================================ */
+
+    // ---------- 1. AKUN, MENU, KELUAR ----------
+    let akun = null;
+    try { akun = JSON.parse(sessionStorage.getItem('akunAktif') || localStorage.getItem('akunAktif')); } catch (e) {}
+
+    const menu = [
+      { nama: 'Beranda', ikon: 'home',  href: 'dashboard.html' },
+      { nama: 'Materi',  ikon: 'book',  href: 'materi.html' },
+      { nama: 'Tugas',   ikon: 'task',  href: 'tugas.html' },
+      { nama: 'CBT',     ikon: 'cbt',   href: 'cbt.html' },
+      { nama: 'Nilai',   ikon: 'nilai', href: 'nilai.html' },
+      { nama: 'Profil',  ikon: 'user',  href: 'profil.html' }
+    ];
+    const halamanIni = ri.halaman();
+    const htmlMenu = menu.map(function (m) {
+      const aktif = m.href === halamanIni ? ' aria-current="page"' : '';
+      return '<a href="' + m.href + '"' + aktif + '><svg class="ikon"><use href="#i-' + m.ikon + '"/></svg>' + m.nama + '</a>';
+    }).join('');
+    document.getElementById('menuSamping').innerHTML = htmlMenu;
+    document.getElementById('menuBawah').innerHTML = htmlMenu;
+
+    function keluar() {
+      try { sessionStorage.removeItem('akunAktif'); localStorage.removeItem('akunAktif'); } catch (e) {}
+      window.location.replace('index.html');
+    }
+    document.getElementById('keluarLaptop').addEventListener('click', keluar);
+    document.getElementById('keluarHp').addEventListener('click', keluar);
+
+    // ---------- 2. DATA MATERI (diterbitkan guru, lewat ri.lms) ----------
+    const esc = ri.lms.esc;
+    let bab = [], progres = {};
+    const namaTautan = { PDF: 'File PDF', Slide: 'Slide presentasi', Video: 'Video', Tautan: 'Tautan materi' };
+    function keBab(m) {
+      const yt = ri.lms.kodeYoutube(m.url);
+      return { id: String(m.id), no: m.bab, judul: m.judul, desk: m.deskripsi || '', teks: m.isi ? ri.lms.teksKeHtml(m.isi) : '',
+               pdf: m.url && !yt ? m.url : '', jenis: m.jenis, video: yt, soal: [] };
+    }
+    function simpanProgres(id) {
+      ri.lms.simpanProgres(id, progres[id]).catch(function (e) { console.warn('Progres belum tersimpan:', e.message); });
+    }
+
+    // ---------- 3. PROGRES BELAJAR (0-100), tersimpan di akun siswa ----------
+    function statusBab(p) { return p >= 100 ? 'selesai' : p > 0 ? 'sedang' : 'belum'; }  // jangan dinamai "status": bentrok dengan bawaan browser
+    const namaStatus = { selesai: 'Selesai', sedang: 'Sedang dipelajari', belum: 'Belum dimulai' };
+    const teksAksi   = { selesai: 'Ulangi', sedang: 'Lanjutkan', belum: 'Mulai belajar' };
+
+    // ---------- 4. TAMPILAN DAFTAR BAB ----------
+    const gridBab = document.getElementById('gridBab');
+    let kataCari = '', filterAktif = 'semua';
+
+    function jenisBab(b) {
+      const j = [];
+      if (b.teks) j.push('Bacaan');
+      if (b.pdf) j.push(b.jenis === 'Slide' ? 'Slide' : b.jenis === 'Tautan' ? 'Tautan' : 'PDF');
+      if (b.video) j.push('Video');
+      if (b.soal.length) j.push('Latihan');
+      return j;
+    }
+
+    function kartuBab(b) {
+      const p = progres[b.id] || 0, st = statusBab(p);
+      return '<a class="bab-kartu" href="#bab-' + esc(b.id) + '">' +
+        '<div class="bab-atas"><span class="nomor">Bab ' + esc(b.no) + '</span><span class="label ' + st + '">' + namaStatus[st] + '</span></div>' +
+        '<h3>' + esc(b.judul) + '</h3><p>' + esc(b.desk) + '</p>' +
+        '<div class="jenis">' + jenisBab(b).map(function (j) { return '<span>' + j + '</span>'; }).join('') + '</div>' +
+        '<div class="bar ' + (st === 'selesai' ? 'hijau' : '') + '"><i style="width:' + p + '%"></i></div>' +
+        '<div class="persen"><span>Progres</span><span>' + p + '%</span></div>' +
+        '<span class="aksi">' + teksAksi[st] + '</span></a>';
+    }
+
+    function gambarDaftar() {
+      const q = kataCari.toLowerCase();
+      const hasil = bab.filter(function (b) {
+        const cocokCari = b.judul.toLowerCase().includes(q) || b.desk.toLowerCase().includes(q);
+        const cocokStatus = filterAktif === 'semua' || statusBab(progres[b.id] || 0) === filterAktif;
+        return cocokCari && cocokStatus;
+      });
+      gridBab.innerHTML = hasil.length ? hasil.map(kartuBab).join('')
+        : '<p class="kosong">' + (bab.length ? 'Tidak ada materi yang cocok.' : 'Belum ada materi dari guru untuk kelasmu.') + '</p>';
+    }
+
+    document.getElementById('cari').addEventListener('input', function (e) { kataCari = e.target.value; gambarDaftar(); });
+    document.getElementById('chips').addEventListener('click', function (e) {
+      const c = e.target.closest('.chip'); if (!c) return;
+      filterAktif = c.dataset.f;
+      document.querySelectorAll('.chip').forEach(function (x) { x.setAttribute('aria-pressed', x === c ? 'true' : 'false'); });
+      gambarDaftar();
+    });
+
+    // ---------- 5. TAMPILAN PEMBACA BAB ----------
+    const panel = document.getElementById('panel');
+    const tabBar = document.getElementById('tabBar');
+    const tombolSelesai = document.getElementById('tombolSelesai');
+    let babAktif = null, soalAktif = [], skor = 0, terjawab = 0;
+
+    function kosong(pesan) { return '<p class="kosong">' + pesan + '</p>'; }
+
+    function isiPanel(kode) {
+      const b = babAktif;
+      if (kode === 'bacaan') {
+        panel.innerHTML = '<div class="bacaan">' + b.teks + '</div>';
+      } else if (kode === 'pdf') {
+        panel.innerHTML = '<div class="berkas"><span class="ikon-pdf"><svg class="ikon" style="width:40px;height:40px;color:var(--biru)"><use href="#i-file"/></svg></span>' +
+          '<div><b>' + (namaTautan[b.jenis] || 'Materi') + ' Bab ' + esc(b.no) + '</b><span>' + esc(b.pdf) + '</span></div>' +
+          '<a class="tombol" href="' + esc(b.pdf) + '" target="_blank" rel="noopener">Buka</a></div>';
+      } else if (kode === 'video') {
+        panel.innerHTML = '<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/' + esc(b.video) +
+          '" title="Video ' + esc(b.judul) + '" allow="accelerometer; encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>';
+      } else if (kode === 'latihan') {
+        soalAktif = b.soal; skor = 0; terjawab = 0;
+        panel.innerHTML = soalAktif.map(function (s, q) {
+          return '<div class="soal"><p>' + (q + 1) + '. ' + esc(s.t) + '</p>' +
+            s.o.map(function (teksOpsi, i) {
+              return '<button type="button" class="opsi" data-q="' + q + '" data-i="' + i + '">' + esc(teksOpsi) + '</button>';
+            }).join('') +
+            '<div class="penjelasan" hidden>' + esc(s.p) + '</div></div>';
+        }).join('') + '<p class="skor-akhir" id="skorAkhir"></p>';
+      }
+    }
+
+    function pilihTab(kode) {
+      tabBar.querySelectorAll('.tab').forEach(function (t) { t.setAttribute('aria-selected', t.dataset.tab === kode ? 'true' : 'false'); });
+      isiPanel(kode);
+    }
+
+    // Klik pada pilihan jawaban (satu pendengar untuk semua tombol)
+    panel.addEventListener('click', function (e) {
+      const o = e.target.closest('.opsi');
+      if (!o || o.disabled) return;
+      const q = +o.dataset.q, i = +o.dataset.i, s = soalAktif[q];
+      const blok = o.closest('.soal');
+      blok.querySelectorAll('.opsi').forEach(function (x, k) {
+        x.disabled = true;
+        if (k === s.b) x.classList.add('benar'); else if (k === i) x.classList.add('salah');
+      });
+      blok.querySelector('.penjelasan').hidden = false;
+      if (i === s.b) skor++;
+      terjawab++;
+      if (terjawab === soalAktif.length) {
+        document.getElementById('skorAkhir').textContent = 'Skor kamu: ' + skor + ' dari ' + soalAktif.length;
+      }
+    });
+
+    tabBar.addEventListener('click', function (e) {
+      const t = e.target.closest('.tab'); if (t) pilihTab(t.dataset.tab);
+    });
+
+    function gambarTombolSelesai() {
+      const p = progres[babAktif.id] || 0;
+      document.getElementById('bacaBar').className = 'bar' + (p >= 100 ? ' hijau' : '');
+      document.querySelector('#bacaBar i').style.width = p + '%';
+      tombolSelesai.disabled = p >= 100;
+      tombolSelesai.textContent = p >= 100 ? 'Sudah selesai ✓' : 'Tandai selesai';
+      document.getElementById('infoSelesai').textContent = 'Progres: ' + p + '%';
+    }
+
+    tombolSelesai.addEventListener('click', function () {
+      progres[babAktif.id] = 100; simpanProgres(babAktif.id); gambarTombolSelesai();
+    });
+
+    function bukaBab(b) {
+      babAktif = b;
+      if (!progres[b.id]) { progres[b.id] = 10; simpanProgres(b.id); }  // pertama dibuka = 10%
+      document.getElementById('bacaNomor').textContent = 'Bab ' + b.no;
+      document.getElementById('bacaJudul').textContent = b.judul;
+
+      // Tab hanya dibuat untuk jenis materi yang ADA
+      const tab = [];
+      if (b.teks) tab.push(['bacaan', 'Bacaan']);
+      if (b.pdf) tab.push(['pdf', namaTautan[b.jenis] || 'File']);
+      if (b.video) tab.push(['video', 'Video']);
+      if (b.soal.length) tab.push(['latihan', 'Latihan soal']);
+      tabBar.innerHTML = tab.map(function (t) {
+        return '<button type="button" class="tab" role="tab" data-tab="' + t[0] + '">' + t[1] + '</button>';
+      }).join('');
+
+      gambarTombolSelesai();
+      if (tab.length) pilihTab(tab[0][0]); else panel.innerHTML = kosong('Isi materi belum ditambahkan oleh guru.');
+    }
+
+    // ---------- 6. PINDAH TAMPILAN LEWAT ALAMAT (#) ----------
+    function rute() {
+      const m = location.hash.match(/^#bab-([\w-]+)$/);
+      const b = m && bab.find(function (x) { return x.id === m[1]; });
+      document.getElementById('tampilDaftar').hidden = !!b;
+      document.getElementById('tampilBaca').hidden = !b;
+      if (b) bukaBab(b); else gambarDaftar();
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener('hashchange', rute);
+
+    // Muat materi dari server lalu tampilkan
+    gridBab.innerHTML = '<p class="kosong">Memuat materi...</p>';
+    ri.lms.materiSiswa().then(function (daftar) {
+      bab = daftar.map(keBab);
+      daftar.forEach(function (m) { progres[String(m.id)] = m.progres || 0; });
+      rute();
+    }).catch(function (e) { gridBab.innerHTML = '<p class="kosong">Gagal memuat materi: ' + esc(e.message) + '</p>'; });
+  </script>
+</body>
+</html>

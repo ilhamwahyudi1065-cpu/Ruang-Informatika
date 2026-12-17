@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  TAHAP 3: KERANGKA + DASHBOARD SISWA
+  Ada 2 hal di file ini:
+  (a) KERANGKA : sidebar (laptop), bar atas & menu bawah (HP)
+                 -> akan dipakai ulang di halaman Materi, CBT, dst.
+  (b) ISI      : sapaan, ringkasan, ujian, materi, nilai, pengumuman
+  Data di bagian JavaScript masih DATA CONTOH.
+============================================================= -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Beranda | Ruang Informatika</title>
+
+  <!-- FAVICON: ikon kecil di tab browser. Ikon ada di folder img -->
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="theme-color" content="#009fe8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Alfa+Slab+One&display=swap" rel="stylesheet">
+
+  <style>
+    /* ---------- 1. VARIABEL (sama dengan halaman login) ---------- */
+    :root {
+      --biru:      #009fe8;   /* biru utama */
+      --biru-tua:  #0086c4;   /* biru saat hover */
+      --biru-muda: #e6f5fd;   /* latar ikon & label */
+      --teks:      #1b3a5c;   /* teks utama */
+      --redup:     #7a93ad;   /* teks pendukung */
+      --garis:     #c5d6ea;   /* garis tepi */
+      --latar:     #f5f7fb;   /* latar halaman */
+      --hijau:     #1e9e5a;   /* nilai bagus / status buka */
+      --radius:    6px;       /* sudut kartu */
+      --lebar-menu: 240px;    /* lebar sidebar */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { font-family: 'Open Sans', system-ui, sans-serif; color: var(--teks); background: var(--latar); }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid #ffb84d; outline-offset: 2px; }
+    .ikon { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    /* ---------- 2. KERANGKA: 2 KOLOM (sidebar + isi) ---------- */
+    .app { display: grid; grid-template-columns: var(--lebar-menu) 1fr; min-height: 100vh; }
+
+    /* Sidebar (laptop) */
+    .sidebar {
+      position: sticky; top: 0; height: 100vh;
+      background: var(--biru); color: #fff;
+      display: flex; flex-direction: column; padding: 24px 16px;
+    }
+    .logo { font-family: 'Alfa Slab One', Georgia, serif; font-size: 20px; line-height: 1.2; padding: 0 10px 28px; display: block; }
+    .menu { display: flex; flex-direction: column; gap: 4px; }
+    .menu a {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border-radius: 4px;
+      font-size: 14px; font-weight: 600; color: rgba(255,255,255,.92);
+      transition: background .18s, transform .18s;
+    }
+    .menu a[aria-current="page"] { background: #fff; color: var(--biru); }   /* menu aktif */
+    .keluar {
+      margin-top: auto; display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border: none; background: none; color: #fff;
+      font-size: 14px; font-weight: 600; border-radius: 4px; text-align: left;
+    }
+
+    /* Bar atas biru (hanya HP) & menu bawah (hanya HP) */
+    .bar-hp { display: none; }
+    .menu-bawah { display: none; }
+
+    /* ---------- 3. ISI UTAMA ---------- */
+    .utama { padding: 32px 36px 48px; min-width: 0; }
+    .sapaan { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+    .sapaan h1 { font-size: 24px; line-height: 1.3; }
+    .sapaan p  { color: var(--redup); font-size: 14px; margin-top: 2px; }
+    .profil { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; text-align: right; }
+    .profil small { display: block; color: var(--redup); font-weight: 400; }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--biru); color: #fff; display: grid; place-items: center; font-weight: 700; }
+
+    .kartu { background: #fff; border: 1px solid var(--garis); border-radius: var(--radius); padding: 20px; }
+    .kartu h2 { font-size: 16px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: baseline; }
+    .kartu h2 a { font-size: 13px; font-weight: 600; color: var(--biru); }
+    .kartu h2 a:hover { text-decoration: underline; }
+
+    /* Ringkasan 3 angka */
+    .ringkasan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+    .stat { display: flex; align-items: center; gap: 14px; }
+    .stat-ikon { width: 46px; height: 46px; border-radius: 10px; background: var(--biru-muda); color: var(--biru); display: grid; place-items: center; }
+    .stat b { display: block; font-size: 22px; line-height: 1.2; }
+    .stat span { font-size: 13px; color: var(--redup); }
+
+    /* Tata letak dua kolom isi */
+    .grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; align-items: start; }
+    .kolom { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+    /* Kartu "Lanjutkan belajar" (biru) */
+    .lanjut { background: var(--biru); border-color: var(--biru); color: #fff; }
+    .lanjut small { opacity: .85; font-size: 13px; }
+    .lanjut h2 { margin: 4px 0 2px; font-size: 18px; display: block; }
+    .lanjut p { opacity: .9; font-size: 14px; margin-bottom: 16px; }
+    .lanjut .bar { background: rgba(255,255,255,.3); }
+    .lanjut .bar i { background: #fff; }
+    .tombol-putih { display: inline-block; margin-top: 16px; background: #fff; color: var(--biru); font-weight: 700; font-size: 14px; padding: 12px 22px; border-radius: 3px; transition: transform .18s, box-shadow .18s; }
+
+    /* Progress bar */
+    .bar { height: 8px; border-radius: 99px; background: #e3ecf6; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--biru); border-radius: 99px; }
+
+    /* Daftar (ujian, materi, nilai, pengumuman) */
+    .daftar { list-style: none; display: flex; flex-direction: column; }
+    .baris { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid #e8eff7; }
+    .baris:first-child { border-top: none; padding-top: 0; }
+    .baris:last-child { padding-bottom: 0; }
+    .baris-isi { flex: 1; min-width: 0; }
+    .baris-isi b { display: block; font-size: 14px; }
+    .baris-isi span { font-size: 13px; color: var(--redup); }
+    .ikon-kotak { width: 40px; height: 40px; border-radius: 8px; background: var(--biru-muda); color: var(--biru); display: grid; place-items: center; flex-shrink: 0; }
+
+    .tombol { display: inline-block; padding: 9px 18px; border-radius: 3px; font-size: 13px; font-weight: 700; border: none; background: var(--biru); color: #fff; white-space: nowrap; transition: background .18s, transform .18s, box-shadow .18s; }
+    .tombol:hover { background: var(--biru-tua); }
+    .tombol.mati { background: #e3ecf6; color: var(--redup); cursor: not-allowed; }
+    .skor { font-weight: 700; font-size: 18px; }
+    .skor.bagus { color: var(--hijau); }
+    .label { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--biru-muda); color: var(--biru-tua); }
+
+    /* Efek hover (hanya perangkat bermouse) */
+    @media (hover: hover) {
+      .menu a:not([aria-current]):hover { background: rgba(255,255,255,.16); }
+      .keluar:hover { background: rgba(255,255,255,.16); }
+      .kartu { transition: box-shadow .2s, transform .2s; }
+      .kartu:hover { box-shadow: 0 8px 22px rgba(0,159,232,.14); transform: translateY(-2px); }
+      .tombol:not(.mati):hover, .tombol-putih:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(0,159,232,.35); }
+    }
+    .tombol:active, .tombol-putih:active { transform: scale(.97); }
+    .info-guru { display: none; background: #fff7e0; border: 1px solid #f1d98a; padding: 12px 16px; border-radius: var(--radius); margin-bottom: 16px; font-size: 14px; }
+
+    /* ---------- 4. RESPONSIF ---------- */
+    @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+
+    @media (max-width: 900px) {          /* Tablet & HP */
+      .app { grid-template-columns: 1fr; }
+      .sidebar { display: none; }        /* sidebar diganti menu bawah */
+      .bar-hp {                           /* bar biru di atas */
+        display: flex; justify-content: space-between; align-items: center;
+        background: var(--biru); color: #fff; padding: 14px 20px;
+      }
+      .bar-hp .logo { padding: 0; font-size: 18px; }
+      .bar-hp button { background: none; border: 1px solid rgba(255,255,255,.7); color: #fff; padding: 6px 14px; border-radius: 3px; font-size: 13px; font-weight: 600; }
+      .utama { padding: 20px 16px 96px; }   /* ruang bawah agar tidak tertutup menu */
+      .menu-bawah {
+        display: grid; grid-template-columns: repeat(6, 1fr);
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+        background: #fff; border-top: 1px solid var(--garis);
+        padding: 6px 4px max(6px, env(safe-area-inset-bottom));
+      }
+      .menu-bawah a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 600; color: var(--redup); border-radius: 6px; }
+      .menu-bawah a[aria-current="page"] { color: var(--biru); }
+      .sapaan h1 { font-size: 20px; }
+      .profil div { display: none; }     /* sembunyikan nama, sisakan avatar */
+    }
+    @media (max-width: 560px) {
+      .ringkasan { grid-template-columns: 1fr; gap: 10px; }
+      .stat { gap: 12px; }
+      /* Tombol tetap di sisi kanan (tidak turun ke bawah); teks yang panjang yang membungkus */
+      .baris { gap: 12px; }
+      .ikon-kotak { width: 36px; height: 36px; }
+      .baris .tombol { padding: 8px 14px; flex-shrink: 0; }
+      .baris .tombol.mati { padding: 8px 10px; font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; transform: none !important; } }
+  </style>
+  <script src="js/config.js"></script>
+  <script src="js/app.js" data-peran="siswa"></script>
+  <script src="js/lms.js"></script>
+</head>
+
+<body>
+  <!-- Kumpulan ikon (dipakai berulang dengan <use>) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-task" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h14"/></symbol>
+    <symbol id="i-cbt" viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"/></symbol>
+    <symbol id="i-nilai" viewBox="0 0 24 24"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></symbol>
+  </svg>
+
+  <!-- Bar biru atas: hanya tampil di HP -->
+  <div class="bar-hp">
+    <a href="dashboard.html" class="logo">Ruang Informatika</a>
+    <button type="button" id="keluarHp">Keluar</button>
+  </div>
+
+  <div class="app">
+    <!-- ===== KERANGKA: SIDEBAR (laptop) ===== -->
+    <aside class="sidebar">
+      <a href="dashboard.html" class="logo">Ruang Informatika</a>
+      <nav class="menu" id="menuSamping" aria-label="Menu utama"></nav>   <!-- diisi JavaScript -->
+      <button type="button" class="keluar" id="keluarLaptop">
+        <svg class="ikon"><use href="#i-out"/></svg> Keluar
+      </button>
+    </aside>
+
+    <!-- ===== ISI HALAMAN ===== -->
+    <main class="utama">
+      <div class="info-guru" id="infoLogin">Mode pratinjau: kamu belum masuk. <a href="masuk.html"><b>Masuk dulu</b></a> agar namamu tampil.</div>
+      <div class="info-guru" id="infoGuru">Anda masuk sebagai guru. Dashboard guru dibuat di tahap berikutnya; ini tampilan siswa sebagai contoh.</div>
+
+      <div class="sapaan">
+        <div>
+          <h1>Halo, <span id="namaSiswa">Siswa</span>!</h1>
+          <p id="tanggal"></p>
+        </div>
+        <div class="profil">
+          <div><span id="namaProfil">Siswa</span><small id="peranProfil">Siswa</small></div>
+          <span class="avatar" id="avatar">S</span>
+        </div>
+      </div>
+
+      <!-- Ringkasan angka -->
+      <section class="ringkasan" aria-label="Ringkasan">
+        <div class="kartu stat"><span class="stat-ikon"><svg class="ikon"><use href="#i-book"/></svg></span><div><b id="sMateri">-</b><span>Materi selesai</span></div></div>
+        <div class="kartu stat"><span class="stat-ikon"><svg class="ikon"><use href="#i-cbt"/></svg></span><div><b id="sUjian">-</b><span>Ujian dikerjakan</span></div></div>
+        <div class="kartu stat"><span class="stat-ikon"><svg class="ikon"><use href="#i-nilai"/></svg></span><div><b id="sNilai">-</b><span>Rata-rata nilai</span></div></div>
+      </section>
+
+      <div class="grid">
+        <!-- Kolom kiri -->
+        <div class="kolom">
+          <section class="kartu lanjut" id="lanjut"></section>
+
+          <section class="kartu">
+            <h2>Ujian CBT mendatang <a href="cbt.html">Lihat semua</a></h2>
+            <ul class="daftar" id="daftarUjian"></ul>
+          </section>
+
+          <section class="kartu">
+            <h2>Materi terbaru <a href="materi.html">Lihat semua</a></h2>
+            <ul class="daftar" id="daftarMateri"></ul>
+          </section>
+        </div>
+
+        <!-- Kolom kanan -->
+        <div class="kolom">
+          <section class="kartu">
+            <h2>Nilai terakhir <a href="nilai.html">Detail</a></h2>
+            <ul class="daftar" id="daftarNilai"></ul>
+          </section>
+
+          <section class="kartu">
+            <h2>Pengumuman</h2>
+            <ul class="daftar" id="daftarInfo"></ul>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Menu bawah: hanya tampil di HP -->
+  <nav class="menu-bawah" id="menuBawah" aria-label="Menu utama"></nav>
+
+  <script>
+    /* ============================================================
+       JAVASCRIPT DASHBOARD
+       1. Cek login        2. Isi nama & tanggal
+       3. Buat menu        4. Isi daftar dari data contoh
+       5. Tombol Keluar
+    ============================================================ */
+
+    // ---- 1. Cek siapa yang login (data disimpan oleh halaman login) ----
+    let akun = null;
+    try {
+      akun = JSON.parse(sessionStorage.getItem('akunAktif') || localStorage.getItem('akunAktif'));
+    } catch (e) {}
+    const belumLogin = !akun;   // true jika belum login (halaman tetap tampil sebagai pratinjau)
+
+    // ---- 2. Nama, avatar, tanggal ----
+    const nama = (akun && akun.nama) || 'Siswa';
+    const inisial = nama.split(' ').map(function (k) { return k[0]; }).slice(0, 2).join('').toUpperCase();
+    const depan = nama.split(' ')[0];
+    document.getElementById('namaSiswa').textContent = depan;
+    document.getElementById('namaProfil').textContent = nama;
+    document.getElementById('avatar').textContent = inisial;
+    document.getElementById('tanggal').textContent =
+      new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    if (belumLogin) { document.getElementById('infoLogin').style.display = 'block'; }
+    if (akun && akun.peran === 'guru') { window.location.replace('guru-dashboard.html'); }
+
+    // ---- 3. Menu (satu daftar dipakai untuk sidebar DAN menu bawah) ----
+    const menu = [
+      { nama: 'Beranda', ikon: 'home',  href: 'dashboard.html' },
+      { nama: 'Materi',  ikon: 'book',  href: 'materi.html' },
+      { nama: 'Tugas',   ikon: 'task',  href: 'tugas.html' },
+      { nama: 'CBT',     ikon: 'cbt',   href: 'cbt.html' },
+      { nama: 'Nilai',   ikon: 'nilai', href: 'nilai.html' },
+      { nama: 'Profil',  ikon: 'user',  href: 'profil.html' }
+    ];
+    const halamanIni = ri.halaman();
+
+    const htmlMenu = menu.map(function (m) {
+      const aktif = m.href === halamanIni ? ' aria-current="page"' : '';
+      return '<a href="' + m.href + '"' + aktif + '><svg class="ikon"><use href="#i-' + m.ikon + '"/></svg>' + m.nama + '</a>';
+    }).join('');
+    document.getElementById('menuSamping').innerHTML = htmlMenu;
+    document.getElementById('menuBawah').innerHTML = htmlMenu;
+
+    // ---- 4. DATA DARI SERVER (materi, ujian, nilai) ----
+    const esc = ri.lms.esc;
+    // Pengumuman masih contoh (fitur pengumuman menyusul)
+    const info = [
+      { judul: 'Pengumpulan tugas Bab 5 diperpanjang',  info: 'Bu Rina · Kemarin' },
+      { judul: 'Ulangan harian dilaksanakan hari Sabtu', info: 'Bu Rina · 3 hari lalu' }
+    ];
+
+    // Fungsi kecil: ambil elemen, lalu isi dengan hasil perulangan data
+    function isi(id, data, buatBaris, kosong) {
+      document.getElementById(id).innerHTML = data.length ? data.map(buatBaris).join('') : '<li class="baris"><div class="baris-isi"><span>' + kosong + '</span></div></li>';
+    }
+    function lalu(t) {
+      const hari = Math.floor((Date.now() - new Date(t).getTime()) / 86400000);
+      return hari <= 0 ? 'Hari ini' : hari === 1 ? 'Kemarin' : hari < 14 ? hari + ' hari lalu' : Math.floor(hari / 7) + ' minggu lalu';
+    }
+    function tglJam(t) { return new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+
+    isi('daftarInfo', info, function (p) {
+      return '<li class="baris"><span class="ikon-kotak"><svg class="ikon"><use href="#i-bell"/></svg></span>' +
+             '<div class="baris-isi"><b>' + p.judul + '</b><span>' + p.info + '</span></div></li>';
+    }, '');
+
+    Promise.all([ri.lms.materiSiswa(), ri.lms.ujianSiswa(), ri.lms.nilaiSaya()]).then(function (h) {
+      const materi = h[0], ujian = h[1], nilai = h[2], now = Date.now();
+
+      // Angka ringkasan
+      document.getElementById('sMateri').textContent = materi.filter(function (m) { return m.progres >= 100; }).length + ' / ' + materi.length;
+      document.getElementById('sUjian').textContent = ujian.filter(function (u) { return u.percobaan.some(function (p) { return p.selesai; }); }).length;
+      document.getElementById('sNilai').textContent = nilai.length ? Math.round(nilai.reduce(function (t, n) { return t + n.skor; }, 0) / nilai.length) : '-';
+
+      // Kartu "Lanjutkan belajar": bab yang sedang dipelajari terakhir, atau bab pertama yang belum dimulai
+      const sedang = materi.filter(function (m) { return m.progres > 0 && m.progres < 100; })
+        .sort(function (a, b) { return new Date(b.progres_diubah) - new Date(a.progres_diubah); })[0];
+      const lanjut = sedang || materi.find(function (m) { return !m.progres; });
+      document.getElementById('lanjut').innerHTML = lanjut
+        ? '<small>' + (sedang ? 'Lanjutkan belajar' : 'Mulai belajar') + '</small>' +
+          '<h2>Bab ' + esc(lanjut.bab) + ': ' + esc(lanjut.judul) + '</h2>' +
+          '<p>' + esc(lanjut.deskripsi || '') + '</p>' +
+          '<div class="bar" aria-label="Progres ' + lanjut.progres + ' persen"><i style="width:' + lanjut.progres + '%"></i></div>' +
+          '<small style="display:block;margin-top:6px">' + lanjut.progres + '% selesai</small>' +
+          '<a href="materi.html#bab-' + esc(lanjut.id) + '" class="tombol-putih">' + (sedang ? 'Lanjutkan' : 'Mulai') + '</a>'
+        : '<small>Lanjutkan belajar</small><h2>' + (materi.length ? 'Semua materi sudah selesai!' : 'Belum ada materi') + '</h2>' +
+          '<p>' + (materi.length ? 'Kamu bisa mengulang materi kapan saja.' : 'Materi akan muncul setelah guru menerbitkannya.') + '</p>' +
+          '<a href="materi.html" class="tombol-putih">Lihat materi</a>';
+
+      // Ujian yang belum dikerjakan (dibuka atau dijadwalkan)
+      const mendatang = ujian.filter(function (u) {
+        return !u.percobaan.some(function (p) { return p.selesai; }) && !(u.tutup && now >= new Date(u.tutup).getTime());
+      }).slice(0, 3);
+      isi('daftarUjian', mendatang, function (u) {
+        const buka = u.buka_mulai && now >= new Date(u.buka_mulai).getTime();
+        const berjalan = u.percobaan.some(function (p) { return !p.selesai; });
+        const tombol = berjalan ? '<a href="cbt.html#ujian-' + esc(u.id) + '" class="tombol">Lanjutkan</a>'
+          : buka ? '<a href="cbt.html" class="tombol">Mulai</a>' : '<span class="tombol mati">Belum dibuka</span>';
+        return '<li class="baris"><span class="ikon-kotak"><svg class="ikon"><use href="#i-clock"/></svg></span>' +
+               '<div class="baris-isi"><b>' + esc(u.judul) + '</b><span>' + (u.buka_mulai ? tglJam(u.buka_mulai) : 'Jadwal menyusul') + ' · ' + u.durasi_menit + ' menit · ' + u.jumlah_soal + ' soal</span></div>' + tombol + '</li>';
+      }, 'Tidak ada ujian yang menunggu.');
+
+      // Materi terbaru
+      const terbaru = materi.slice().sort(function (a, b) { return new Date(b.dibuat) - new Date(a.dibuat); }).slice(0, 3);
+      isi('daftarMateri', terbaru, function (m) {
+        return '<li class="baris"><span class="ikon-kotak"><svg class="ikon"><use href="#i-file"/></svg></span>' +
+               '<div class="baris-isi"><b>Bab ' + esc(m.bab) + ': ' + esc(m.judul) + '</b><span>Ditambahkan ' + lalu(m.dibuat).toLowerCase() + ' · ' + esc(m.jenis) + '</span></div>' +
+               '<a href="materi.html#bab-' + esc(m.id) + '" class="tombol">Buka</a></li>';
+      }, 'Belum ada materi.');
+
+      // Nilai terakhir (nilai >= 80 berwarna hijau)
+      isi('daftarNilai', nilai.slice(0, 3), function (n) {
+        const kelas = n.skor >= 80 ? 'skor bagus' : 'skor';
+        return '<li class="baris"><div class="baris-isi"><b>' + esc(n.judul) + '</b>' +
+               '<div class="bar" style="margin-top:8px"><i style="width:' + n.skor + '%"></i></div></div>' +
+               '<span class="' + kelas + '">' + n.skor + '</span></li>';
+      }, 'Belum ada nilai.');
+    }).catch(function (e) {
+      document.getElementById('lanjut').innerHTML = '<small>Gagal memuat data</small><p>' + esc(e.message) + '</p>';
+    });
+
+    // ---- 5. Tombol Keluar: hapus data login lalu kembali ke halaman login ----
+    function keluar() {
+      try { sessionStorage.removeItem('akunAktif'); localStorage.removeItem('akunAktif'); } catch (e) {}
+      window.location.replace('index.html');
+    }
+    document.getElementById('keluarLaptop').addEventListener('click', keluar);
+    document.getElementById('keluarHp').addEventListener('click', keluar);
+  </script>
+</body>
+</html>

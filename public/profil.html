@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  TAHAP 7: HALAMAN PROFIL
+  Isi halaman:
+   (a) Kepala profil : foto profil (unggah/ganti/hapus), atau inisial +
+                       pilihan warna jika belum ada foto; nama, peran
+   (b) Data diri     : nama/NIS/kelas hanya-baca (diatur admin),
+                       email & no. HP bisa diubah
+   (c) Kata sandi    : ganti kata sandi + pengukur kekuatan
+   (d) Aktivitas     : ringkasan belajar (dari Materi dan CBT)
+   (e) Data perangkat: hapus data belajar di komputer bersama
+  Kerangka (sidebar, menu bawah) sama dengan dashboard.html.
+  Data diri contoh dan pengubahan kata sandi BELUM tersambung server.
+============================================================= -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Profil | Ruang Informatika</title>
+
+  <!-- FAVICON: ikon kecil di tab browser. Ikon ada di folder img -->
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="theme-color" content="#009fe8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Alfa+Slab+One&display=swap" rel="stylesheet">
+
+  <style>
+    /* ---------- 1. VARIABEL & DASAR (sama dengan halaman lain) ---------- */
+    :root {
+      --biru:#009fe8; --biru-tua:#0086c4; --biru-muda:#e6f5fd; --teks:#1b3a5c; --redup:#7a93ad;
+      --garis:#c5d6ea; --latar:#f5f7fb; --hijau:#1e9e5a; --merah:#d64545; --kuning:#ffb84d;
+      --radius:6px; --lebar-menu:240px;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html { -webkit-text-size-adjust:100%; }
+    body { font-family:'Open Sans', system-ui, sans-serif; color:var(--teks); background:var(--latar); }
+    a { color:inherit; text-decoration:none; }
+    button { font-family:inherit; cursor:pointer; }
+    [hidden] { display:none !important; }
+    :focus-visible { outline:3px solid var(--kuning); outline-offset:2px; }
+    .ikon { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+
+    /* ---------- 2. KERANGKA ---------- */
+    .app { display:grid; grid-template-columns:var(--lebar-menu) 1fr; min-height:100vh; }
+    .sidebar { position:sticky; top:0; height:100vh; background:var(--biru); color:#fff; display:flex; flex-direction:column; padding:24px 16px; }
+    .logo { font-family:'Alfa Slab One', Georgia, serif; font-size:20px; line-height:1.2; padding:0 10px 28px; display:block; }
+    .menu { display:flex; flex-direction:column; gap:4px; }
+    .menu a { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:4px; font-size:14px; font-weight:600; color:rgba(255,255,255,.92); transition:background .18s; }
+    .menu a[aria-current="page"] { background:#fff; color:var(--biru); }
+    .keluar { margin-top:auto; display:flex; align-items:center; gap:12px; padding:12px 14px; border:none; background:none; color:#fff; font-size:14px; font-weight:600; border-radius:4px; text-align:left; }
+    .bar-hp, .menu-bawah { display:none; }
+
+    /* ---------- 3. KOMPONEN ---------- */
+    .utama { padding:32px 36px 48px; min-width:0; }
+    .judul-halaman h1 { font-size:24px; }
+    .judul-halaman p { color:var(--redup); font-size:14px; margin:2px 0 20px; }
+    .info-guru { background:#fff7e0; border:1px solid #f1d98a; padding:12px 16px; border-radius:var(--radius); margin-bottom:16px; font-size:14px; }
+    .kartu { background:#fff; border:1px solid var(--garis); border-radius:var(--radius); padding:20px; }
+    .kartu h2 { font-size:16px; margin-bottom:4px; }
+    .kartu .sub { font-size:13px; color:var(--redup); margin-bottom:16px; }
+    .tombol { display:inline-block; padding:10px 20px; border-radius:3px; font-size:13px; font-weight:700; border:1.5px solid var(--biru); background:var(--biru); color:#fff; white-space:nowrap; transition:background .18s, transform .18s, box-shadow .18s; }
+    .tombol:hover { background:var(--biru-tua); }
+    .tombol.putih { background:#fff; color:var(--biru); }
+    .tombol.putih:hover { background:var(--biru-muda); }
+    .tombol.bahaya { background:#fff; color:var(--merah); border-color:var(--merah); }
+    .tombol.bahaya:hover { background:#fdecec; }
+    .tombol.isi-bahaya { background:var(--merah); border-color:var(--merah); }
+    .tombol:active { transform:scale(.97); }
+    .bar { height:8px; border-radius:99px; background:#e3ecf6; overflow:hidden; }
+    .bar i { display:block; height:100%; background:var(--biru); border-radius:99px; transition:width .25s, background .25s; }
+
+    .grid { display:grid; grid-template-columns:1.7fr 1fr; gap:16px; align-items:start; }
+    .kolom { display:flex; flex-direction:column; gap:16px; min-width:0; }
+
+    /* Kepala profil */
+    .kepala { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+    .avatar-besar { width:88px; height:88px; border-radius:50%; background:var(--biru); color:#fff; display:grid; place-items:center; font-size:30px; font-weight:700; flex-shrink:0; overflow:hidden; transition:background .2s; }
+    .avatar-besar img { width:100%; height:100%; object-fit:cover; display:block; }
+    .foto-aksi { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:10px; }
+    .tombol.kecil { padding:7px 14px; }
+    .petunjuk-foto { font-size:12px; color:var(--redup); margin-top:6px; }
+    .kepala h1 { font-size:22px; line-height:1.3; }
+    .kepala p { font-size:14px; color:var(--redup); }
+    .warna { margin-top:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:13px; color:var(--redup); }
+    .warna button { width:26px; height:26px; border-radius:50%; border:2px solid #fff; box-shadow:0 0 0 1.5px var(--garis); }
+    .warna button[aria-pressed="true"] { box-shadow:0 0 0 2.5px var(--teks); }
+
+    /* Formulir */
+    .isian-grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 16px; }
+    .isian label { display:block; font-size:13px; font-weight:600; margin-bottom:6px; }
+    .isian input { width:100%; height:44px; padding:0 14px; font:inherit; font-size:15px; color:var(--teks); background:#fff; border:1px solid var(--garis); border-radius:3px; }
+    .isian input:focus { outline:none; border-color:var(--biru); box-shadow:0 0 0 2px rgba(0,159,232,.2); }
+    .isian input[readonly] { background:var(--latar); color:var(--redup); }
+    .isian small { display:block; font-size:12px; color:var(--redup); margin-top:4px; }
+    .penuh { grid-column:1 / -1; }
+    .aksi-form { display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:18px; }
+    .pesan { font-size:13px; font-weight:600; }
+    .pesan.ok { color:var(--hijau); }
+    .pesan.galat { color:var(--merah); }
+    .kuat { display:flex; align-items:center; gap:10px; margin-top:8px; font-size:12px; color:var(--redup); }
+    .kuat .bar { flex:1; max-width:200px; height:6px; }
+    .lihat { display:flex; align-items:center; gap:8px; font-size:13px; margin-top:4px; }
+    .lihat input { width:16px; height:16px; }
+
+    /* Aktivitas */
+    .baris { display:flex; align-items:center; gap:14px; padding:14px 0; border-top:1px solid #e8eff7; }
+    .baris:first-of-type { border-top:none; padding-top:0; }
+    .ikon-kotak { width:40px; height:40px; border-radius:8px; background:var(--biru-muda); color:var(--biru); display:grid; place-items:center; flex-shrink:0; }
+    .baris-isi { flex:1; min-width:0; }
+    .baris-isi b { display:block; font-size:14px; }
+    .baris-isi span { font-size:13px; color:var(--redup); }
+    .baris-isi .bar { margin-top:8px; }
+    .angka { font-weight:700; font-size:20px; }
+    .tautan { display:inline-block; margin-top:14px; font-size:13px; font-weight:600; color:var(--biru); }
+    .tautan:hover { text-decoration:underline; }
+
+    dialog { margin:auto; width:calc(100% - 32px); max-width:440px; padding:24px; border:1px solid var(--garis); border-radius:var(--radius); color:var(--teks); }
+    dialog::backdrop { background:rgba(27,58,92,.5); }
+    dialog h2 { font-size:18px; margin-bottom:10px; }
+    dialog p { font-size:14px; line-height:1.6; }
+    .dlg-aksi { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
+
+    @media (hover:hover) {
+      .menu a:not([aria-current]):hover, .keluar:hover { background:rgba(255,255,255,.16); }
+      .tombol:hover { transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,159,232,.3); }
+      .tombol.bahaya:hover { box-shadow:0 6px 14px rgba(214,69,69,.25); }
+    }
+
+    /* ---------- 4. RESPONSIF ---------- */
+    @media (max-width:1100px) { .grid { grid-template-columns:1fr; } }
+    @media (max-width:900px) {
+      .app { grid-template-columns:1fr; }
+      .sidebar { display:none; }
+      .bar-hp { display:flex; justify-content:space-between; align-items:center; background:var(--biru); color:#fff; padding:14px 20px; }
+      .bar-hp .logo { padding:0; font-size:18px; }
+      .bar-hp button { background:none; border:1px solid rgba(255,255,255,.7); color:#fff; padding:6px 14px; border-radius:3px; font-size:13px; font-weight:600; }
+      .utama { padding:20px 16px 96px; }
+      .menu-bawah { display:grid; grid-template-columns:repeat(6,1fr); position:fixed; left:0; right:0; bottom:0; z-index:10; background:#fff; border-top:1px solid var(--garis); padding:6px 4px max(6px, env(safe-area-inset-bottom)); }
+      .menu-bawah a { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 0; font-size:11px; font-weight:600; color:var(--redup); }
+      .menu-bawah a[aria-current="page"] { color:var(--biru); }
+      .judul-halaman h1 { font-size:20px; }
+    }
+    @media (max-width:560px) { .isian-grid { grid-template-columns:1fr; } .kepala h1 { font-size:20px; } }
+    @media (prefers-reduced-motion:reduce) { * { transition:none !important; transform:none !important; } }
+  </style>
+  <script src="js/config.js"></script>
+  <script src="js/app.js" data-peran="siswa"></script>
+  <script src="js/lms.js"></script>
+</head>
+
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-task" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h14"/></symbol>
+    <symbol id="i-cbt" viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"/></symbol>
+    <symbol id="i-nilai" viewBox="0 0 24 24"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></symbol>
+  </svg>
+
+  <div class="bar-hp">
+    <a href="dashboard.html" class="logo">Ruang Informatika</a>
+    <button type="button" id="keluarHp">Keluar</button>
+  </div>
+
+  <div class="app">
+    <aside class="sidebar">
+      <a href="dashboard.html" class="logo">Ruang Informatika</a>
+      <nav class="menu" id="menuSamping" aria-label="Menu utama"></nav>
+      <button type="button" class="keluar" id="keluarLaptop"><svg class="ikon"><use href="#i-out"/></svg> Keluar</button>
+    </aside>
+
+    <main class="utama">
+      <div class="info-guru" id="infoLogin" hidden>Mode pratinjau: kamu belum masuk. <a href="masuk.html"><b>Masuk dulu</b></a> agar datamu tampil.</div>
+
+      <div class="judul-halaman">
+        <h1>Profil</h1>
+        <p>Kelola data dirimu dan keamanan akun.</p>
+      </div>
+
+      <section class="kartu kepala" style="margin-bottom:16px">
+        <span class="avatar-besar" id="avatar">S</span>
+        <div>
+          <h1 id="namaTampil">Siswa</h1>
+          <p id="peranTampil">Siswa</p>
+          <div class="foto-aksi">
+            <button type="button" class="tombol kecil" id="btFoto">Unggah foto</button>
+            <button type="button" class="tombol putih kecil" id="hapusFoto" hidden>Hapus foto</button>
+            <span class="pesan" id="pesanFoto" role="status"></span>
+            <input type="file" id="inFoto" accept="image/jpeg,image/png,image/webp" hidden>
+          </div>
+          <p class="petunjuk-foto">JPG, PNG, atau WebP, maksimal 5 MB. Foto dipotong persegi dari bagian tengah.</p>
+          <div class="warna" id="warna"><span>Warna avatar</span></div>
+        </div>
+      </section>
+
+      <div class="grid">
+        <div class="kolom">
+          <!-- Data diri -->
+          <section class="kartu isian">
+            <h2>Data diri</h2>
+            <p class="sub">Nama, nomor induk, dan kelas diatur oleh admin sekolah. Hubungi admin jika ada yang keliru.</p>
+            <form id="formData" novalidate>
+              <div class="isian-grid">
+                <div class="penuh"><label for="fNama">Nama lengkap</label><input id="fNama" readonly></div>
+                <div><label for="fId" id="lId">NIS</label><input id="fId" readonly></div>
+                <div><label for="fKelas" id="lKelas">Kelas</label><input id="fKelas" readonly></div>
+                <div><label for="fEmail">Email</label><input id="fEmail" type="email" autocomplete="email" placeholder="nama@email.com"></div>
+                <div><label for="fHp">Nomor HP</label><input id="fHp" type="tel" autocomplete="tel" placeholder="0812 3456 7890"></div>
+              </div>
+              <div class="aksi-form">
+                <button type="submit" class="tombol">Simpan perubahan</button>
+                <span class="pesan" id="pesanData" role="status"></span>
+              </div>
+            </form>
+          </section>
+
+          <!-- Kata sandi -->
+          <section class="kartu isian">
+            <h2>Ganti kata sandi</h2>
+            <p class="sub">Pakai kata sandi yang belum pernah kamu pakai di tempat lain.</p>
+            <form id="formSandi" novalidate>
+              <div class="isian-grid">
+                <div class="penuh"><label for="sLama">Kata sandi saat ini</label><input id="sLama" type="password" autocomplete="current-password"></div>
+                <div><label for="sBaru">Kata sandi baru</label><input id="sBaru" type="password" autocomplete="new-password" aria-describedby="petunjukSandi">
+                  <div class="kuat"><div class="bar"><i id="kuatBar" style="width:0"></i></div><span id="kuatTeks"></span></div>
+                </div>
+                <div><label for="sUlang">Ulangi kata sandi baru</label><input id="sUlang" type="password" autocomplete="new-password"></div>
+                <div class="penuh"><small id="petunjukSandi" style="margin:0">Minimal 8 karakter. Campur huruf besar, huruf kecil, dan angka agar lebih kuat.</small>
+                  <label class="lihat"><input type="checkbox" id="lihatSandi"> Tampilkan kata sandi</label></div>
+              </div>
+              <div class="aksi-form">
+                <button type="submit" class="tombol">Ganti kata sandi</button>
+                <span class="pesan" id="pesanSandi" role="status"></span>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <div class="kolom">
+          <section class="kartu" id="kartuAktivitas">
+            <h2>Aktivitas belajar</h2>
+            <p class="sub">Ringkasan dari halaman Materi dan CBT.</p>
+            <div id="aktivitas"></div>
+            <a class="tautan" href="nilai.html">Lihat semua nilai</a>
+          </section>
+
+          <section class="kartu">
+            <h2>Data di perangkat ini</h2>
+            <p class="sub">Progres materi dan hasil CBT tersimpan di browser ini. Jika memakai komputer bersama, hapus datanya setelah selesai.</p>
+            <button type="button" class="tombol bahaya" id="hapusData">Hapus data di perangkat ini</button>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="menu-bawah" id="menuBawah" aria-label="Menu utama"></nav>
+
+  <dialog id="dlg">
+    <h2 id="dlgJudul"></h2>
+    <p id="dlgIsi"></p>
+    <div class="dlg-aksi">
+      <button type="button" class="tombol putih" id="dlgBatal">Batal</button>
+      <button type="button" class="tombol isi-bahaya" id="dlgOk"></button>
+    </div>
+  </dialog>
+
+  <script>
+    /* ============================================================
+       JAVASCRIPT PROFIL
+       1. Akun & menu     2. Data profil (simpan per akun)
+       3. Warna avatar    4. Data diri      5. Kata sandi
+       6. Aktivitas       7. Hapus data perangkat
+    ============================================================ */
+    const HALAMAN_LOGIN = 'index.html';   // nama file halaman login Anda
+    const $ = function (id) { return document.getElementById(id); };
+    function ambil(k, d) { try { const s = localStorage.getItem(k); return s ? JSON.parse(s) : d; } catch (e) { return d; } }
+    function simpan(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+    // ---------- 1. AKUN & MENU ----------
+    let akun = null;
+    try { akun = JSON.parse(sessionStorage.getItem('akunAktif') || localStorage.getItem('akunAktif')); } catch (e) {}
+    if (!akun) $('infoLogin').hidden = false;   // tetap tampil sebagai pratinjau
+    const nama = (akun && akun.nama) || 'Siswa';
+    const guru = !!(akun && akun.peran === 'guru');
+
+    const menu = [
+      { nama: 'Beranda', ikon: 'home',  href: 'dashboard.html' },
+      { nama: 'Materi',  ikon: 'book',  href: 'materi.html' },
+      { nama: 'Tugas',   ikon: 'task',  href: 'tugas.html' },
+      { nama: 'CBT',     ikon: 'cbt',   href: 'cbt.html' },
+      { nama: 'Nilai',   ikon: 'nilai', href: 'nilai.html' },
+      { nama: 'Profil',  ikon: 'user',  href: 'profil.html' }
+    ];
+    const halamanIni = ri.halaman();
+    const htmlMenu = menu.map(function (m) {
+      const aktif = m.href === halamanIni ? ' aria-current="page"' : '';
+      return '<a href="' + m.href + '"' + aktif + '><svg class="ikon"><use href="#i-' + m.ikon + '"/></svg>' + m.nama + '</a>';
+    }).join('');
+    $('menuSamping').innerHTML = htmlMenu;
+    $('menuBawah').innerHTML = htmlMenu;
+    function keluar() {
+      try { sessionStorage.removeItem('akunAktif'); localStorage.removeItem('akunAktif'); } catch (e) {}
+      window.location.replace(HALAMAN_LOGIN);
+    }
+    $('keluarLaptop').addEventListener('click', keluar);
+    $('keluarHp').addEventListener('click', keluar);
+
+    // Kotak konfirmasi
+    function konfirmasi(judul, isi, teksOk, aksi) {
+      $('dlgJudul').textContent = judul; $('dlgIsi').textContent = isi; $('dlgOk').textContent = teksOk;
+      $('dlgOk').onclick = function () { $('dlg').close(); aksi(); };
+      $('dlgBatal').onclick = function () { $('dlg').close(); };
+      $('dlg').showModal();
+    }
+
+    // ---------- 2. DATA PROFIL ----------
+    // Disimpan per nama, supaya akun berbeda di komputer yang sama tidak tercampur.
+    // DATA CONTOH: nomor induk dan kelas nanti diambil dari database.
+    const kunci = 'profil_' + nama;
+    const data = ambil(kunci, { warna: '#009fe8', email: '', hp: '' });
+    const induk = guru ? { label: 'NIP', nilai: '19800101 200501 2 001', label2: 'Mengampu', nilai2: 'Informatika' }
+                       : { label: 'NIS', nilai: '2026-0142',            label2: 'Kelas',    nilai2: 'X-3' };
+    const inisial = nama.split(' ').map(function (k) { return k[0]; }).slice(0, 2).join('').toUpperCase();
+
+    $('avatar').textContent = inisial;
+    $('namaTampil').textContent = nama;
+    $('peranTampil').textContent = guru ? 'Guru Informatika' : 'Siswa · Kelas ' + induk.nilai2;
+    $('fNama').value = nama;
+    $('lId').textContent = induk.label;   $('fId').value = induk.nilai;
+    $('lKelas').textContent = induk.label2; $('fKelas').value = induk.nilai2;
+    $('fEmail').value = data.email;       $('fHp').value = data.hp;
+    if (guru) $('kartuAktivitas').hidden = true;   // aktivitas belajar hanya untuk siswa
+
+    // ---------- 3. FOTO & WARNA AVATAR ----------
+    // Foto: dipotong persegi 256 px, disimpan sebagai JPEG kecil (sekitar 15-30 KB).
+    // Sekarang tersimpan di browser ini saja. TODO (server): unggah file ke server.
+    const FOTO_MAKS = 5 * 1024 * 1024, FOTO_UKURAN = 256;
+    function gambarAvatar() {
+      const a = $('avatar');
+      if (data.foto) {
+        a.textContent = '';
+        const im = new Image(); im.alt = 'Foto profil ' + nama; im.src = data.foto;
+        a.appendChild(im); a.style.background = '#e3ecf6';
+      } else {
+        a.textContent = inisial; a.style.background = data.warna;
+      }
+      $('warna').hidden = !!data.foto;               // pilihan warna hanya untuk avatar inisial
+      $('btFoto').textContent = data.foto ? 'Ganti foto' : 'Unggah foto';
+      $('hapusFoto').hidden = !data.foto;
+    }
+    $('btFoto').addEventListener('click', function () { $('inFoto').click(); });
+    $('inFoto').addEventListener('change', function (e) {
+      const f = e.target.files[0]; e.target.value = '';
+      if (!f) return;
+      if (!/^image\/(jpeg|png|webp)$/.test(f.type)) return pesan('pesanFoto', 'Format foto harus JPG, PNG, atau WebP.', false);
+      if (f.size > FOTO_MAKS) return pesan('pesanFoto', 'Ukuran foto terlalu besar. Maksimal 5 MB.', false);
+      const url = URL.createObjectURL(f), img = new Image();
+      img.onerror = function () { URL.revokeObjectURL(url); pesan('pesanFoto', 'Foto tidak bisa dibaca. Coba pilih file lain.', false); };
+      img.onload = function () {
+        const s = Math.min(img.width, img.height), c = document.createElement('canvas'), g = c.getContext('2d');
+        c.width = c.height = FOTO_UKURAN;
+        g.fillStyle = '#fff'; g.fillRect(0, 0, FOTO_UKURAN, FOTO_UKURAN);   // latar putih untuk PNG transparan
+        g.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, FOTO_UKURAN, FOTO_UKURAN);
+        URL.revokeObjectURL(url);
+        const lama = data.foto; data.foto = c.toDataURL('image/jpeg', 0.85);
+        try { localStorage.setItem(kunci, JSON.stringify(data)); pesan('pesanFoto', 'Foto tersimpan.', true); }
+        catch (err) { data.foto = lama; pesan('pesanFoto', 'Penyimpanan browser penuh. Hapus data di perangkat ini, lalu coba lagi.', false); }
+        gambarAvatar();
+      };
+      img.src = url;
+    });
+    $('hapusFoto').addEventListener('click', function () {
+      delete data.foto; simpan(kunci, data); gambarAvatar(); pesan('pesanFoto', 'Foto dihapus.', true);
+    });
+
+    const warna = [
+      { n: 'Biru', c: '#009fe8' }, { n: 'Hijau', c: '#1e9e5a' }, { n: 'Ungu', c: '#7b5cd6' },
+      { n: 'Oranye', c: '#d9722a' }, { n: 'Merah muda', c: '#d9467e' }, { n: 'Biru tua', c: '#1b3a5c' }
+    ];
+    function gambarWarna() {
+      gambarAvatar();
+      $('warna').innerHTML = '<span>Warna avatar</span>' + warna.map(function (w) {
+        return '<button type="button" data-c="' + w.c + '" style="background:' + w.c + '" aria-label="' + w.n + '" aria-pressed="' + (w.c === data.warna) + '"></button>';
+      }).join('');
+    }
+    $('warna').addEventListener('click', function (e) {
+      const b = e.target.closest('button'); if (!b) return;
+      data.warna = b.dataset.c; simpan(kunci, data); gambarWarna();
+    });
+    gambarWarna();
+
+    // ---------- 4. DATA DIRI ----------
+    function pesan(id, teks, ok) { const p = $(id); p.textContent = teks; p.className = 'pesan ' + (ok ? 'ok' : 'galat'); }
+    $('formData').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const email = $('fEmail').value.trim(), hp = $('fHp').value.trim();
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { pesan('pesanData', 'Format email belum benar. Contoh: nama@email.com', false); $('fEmail').focus(); return; }
+      if (hp && !/^\+?[0-9 ()-]{8,16}$/.test(hp)) { pesan('pesanData', 'Nomor HP hanya boleh berisi angka, 8 sampai 16 digit.', false); $('fHp').focus(); return; }
+      data.email = email; data.hp = hp; simpan(kunci, data);
+      pesan('pesanData', 'Perubahan tersimpan.', true);
+    });
+
+    // ---------- 5. KATA SANDI ----------
+    function kekuatan(s) {
+      let n = 0;
+      if (s.length >= 8) n++;
+      if (s.length >= 12) n++;
+      if (/[a-z]/.test(s) && /[A-Z]/.test(s)) n++;
+      if (/\d/.test(s)) n++;
+      if (/[^A-Za-z0-9]/.test(s)) n++;
+      return n;   // 0 sampai 5
+    }
+    $('sBaru').addEventListener('input', function () {
+      const s = $('sBaru').value, n = kekuatan(s);
+      const teks = !s ? '' : n <= 2 ? 'Lemah' : n === 3 ? 'Cukup' : 'Kuat';
+      $('kuatBar').style.width = (s ? Math.max(1, n) / 5 * 100 : 0) + '%';
+      $('kuatBar').style.background = n <= 2 ? 'var(--merah)' : n === 3 ? 'var(--kuning)' : 'var(--hijau)';
+      $('kuatTeks').textContent = teks;
+    });
+    $('lihatSandi').addEventListener('change', function (e) {
+      ['sLama', 'sBaru', 'sUlang'].forEach(function (id) { $(id).type = e.target.checked ? 'text' : 'password'; });
+    });
+    $('formSandi').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const lama = $('sLama').value, baru = $('sBaru').value, ulang = $('sUlang').value;
+      if (!lama) return gagalSandi('Isi kata sandi saat ini terlebih dahulu.', 'sLama');
+      if (baru.length < 8) return gagalSandi('Kata sandi baru minimal 8 karakter.', 'sBaru');
+      if (baru === lama) return gagalSandi('Kata sandi baru harus berbeda dari yang lama.', 'sBaru');
+      if (baru !== ulang) return gagalSandi('Pengulangan kata sandi belum sama.', 'sUlang');
+      // TODO (server): kirim { lama, baru } ke server lalu tampilkan hasilnya.
+      // Akun contoh masih tertulis di halaman login, jadi belum ada yang bisa disimpan.
+      $('formSandi').reset(); $('kuatBar').style.width = '0'; $('kuatTeks').textContent = '';
+      pesan('pesanSandi', 'Kata sandi memenuhi syarat, tetapi mode contoh belum menyimpannya ke server.', true);
+    });
+    function gagalSandi(teks, idIsian) { pesan('pesanSandi', teks, false); $(idIsian).focus(); }
+
+    // ---------- 6. AKTIVITAS BELAJAR ----------
+    const TOTAL_BAB = 6;   // Bab 3 sampai 8 di halaman Materi
+    function gambarAktivitas() {
+      const prog = ambil('progresMateri', { 3: 100, 4: 100, 5: 60 });
+      const selesai = Object.keys(prog).filter(function (k) { return prog[k] >= 100; }).length;
+      const cbt = ambil('cbtHasil', {}), ids = Object.keys(cbt);
+      const rata = ids.length ? Math.round(ids.reduce(function (t, k) { return t + cbt[k].skor; }, 0) / ids.length) : null;
+      $('aktivitas').innerHTML =
+        '<div class="baris"><span class="ikon-kotak"><svg class="ikon"><use href="#i-book"/></svg></span><div class="baris-isi"><b>' + selesai + ' dari ' + TOTAL_BAB + ' bab selesai</b>' +
+        '<div class="bar" role="img" aria-label="' + selesai + ' dari ' + TOTAL_BAB + ' bab"><i style="width:' + Math.round(selesai / TOTAL_BAB * 100) + '%"></i></div></div></div>' +
+        '<div class="baris"><span class="ikon-kotak"><svg class="ikon"><use href="#i-cbt"/></svg></span><div class="baris-isi"><b>Ujian CBT dikerjakan</b><span>Dari halaman CBT</span></div><span class="angka">' + ids.length + '</span></div>' +
+        '<div class="baris"><span class="ikon-kotak"><svg class="ikon"><use href="#i-nilai"/></svg></span><div class="baris-isi"><b>Rata-rata nilai CBT</b><span>' + (rata === null ? 'Belum ada ujian yang selesai' : 'Dari ' + ids.length + ' ujian') + '</span></div><span class="angka">' + (rata === null ? '-' : rata) + '</span></div>';
+    }
+    gambarAktivitas();
+
+    // ---------- 7. HAPUS DATA PERANGKAT ----------
+    $('hapusData').addEventListener('click', function () {
+      konfirmasi('Hapus data di perangkat ini?',
+        'Progres materi, hasil CBT, foto, dan pengaturan profil di browser ini akan dihapus. Ujian yang sedang berjalan juga hilang. Tindakan ini tidak bisa dibatalkan.',
+        'Hapus data', function () {
+          try { ['progresMateri', 'cbtHasil', 'cbtSesi', kunci].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+          location.reload();
+        });
+    });
+  </script>
+</body>
+</html>

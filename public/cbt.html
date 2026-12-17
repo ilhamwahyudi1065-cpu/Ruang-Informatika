@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  TAHAP 5: HALAMAN CBT (ujian berbasis komputer)
+  Tiga tampilan dalam satu file (berpindah lewat hash, seperti materi.html):
+   (1) DAFTAR UJIAN -> #daftar
+   (2) MENGERJAKAN  -> #ujian-1   (timer, nomor soal, tandai ragu-ragu)
+   (3) HASIL        -> #hasil-1   (skor + pembahasan)
+  Kerangka (sidebar, menu bawah) sama dengan dashboard.html.
+  Saat mengerjakan, menu disembunyikan (mode fokus).
+  PENTING: data di bawah masih DATA CONTOH dan jawaban disimpan di
+  localStorage. Untuk ujian sungguhan, penilaian harus di server.
+============================================================= -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CBT | Ruang Informatika</title>
+
+  <!-- FAVICON: ikon kecil di tab browser. Ikon ada di folder img -->
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="theme-color" content="#009fe8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Alfa+Slab+One&display=swap" rel="stylesheet">
+
+  <style>
+    /* ---------- 1. VARIABEL & DASAR (sama dengan halaman lain) ---------- */
+    :root {
+      --biru:#009fe8; --biru-tua:#0086c4; --biru-muda:#e6f5fd; --teks:#1b3a5c; --redup:#7a93ad;
+      --garis:#c5d6ea; --latar:#f5f7fb; --hijau:#1e9e5a; --merah:#d64545; --kuning:#ffb84d;
+      --radius:6px; --lebar-menu:240px;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html { -webkit-text-size-adjust:100%; }
+    body { font-family:'Open Sans', system-ui, sans-serif; color:var(--teks); background:var(--latar); }
+    a { color:inherit; text-decoration:none; }
+    button { font-family:inherit; cursor:pointer; }
+    [hidden] { display:none !important; }
+    :focus-visible { outline:3px solid var(--kuning); outline-offset:2px; }
+    .ikon { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+
+    /* ---------- 2. KERANGKA ---------- */
+    .app { display:grid; grid-template-columns:var(--lebar-menu) 1fr; min-height:100vh; }
+    .sidebar { position:sticky; top:0; height:100vh; background:var(--biru); color:#fff; display:flex; flex-direction:column; padding:24px 16px; }
+    .logo { font-family:'Alfa Slab One', Georgia, serif; font-size:20px; line-height:1.2; padding:0 10px 28px; display:block; }
+    .menu { display:flex; flex-direction:column; gap:4px; }
+    .menu a { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:4px; font-size:14px; font-weight:600; color:rgba(255,255,255,.92); transition:background .18s; }
+    .menu a[aria-current="page"] { background:#fff; color:var(--biru); }
+    .keluar { margin-top:auto; display:flex; align-items:center; gap:12px; padding:12px 14px; border:none; background:none; color:#fff; font-size:14px; font-weight:600; border-radius:4px; text-align:left; }
+    .bar-hp, .menu-bawah { display:none; }
+
+    /* ---------- 3. KOMPONEN UMUM ---------- */
+    .utama { padding:32px 36px 48px; min-width:0; }
+    .judul-halaman h1 { font-size:24px; }
+    .judul-halaman p { color:var(--redup); font-size:14px; margin:2px 0 20px; }
+    .kartu { background:#fff; border:1px solid var(--garis); border-radius:var(--radius); padding:20px; }
+    .tombol { display:inline-block; padding:10px 20px; border-radius:3px; font-size:13px; font-weight:700; border:1.5px solid var(--biru); background:var(--biru); color:#fff; transition:background .18s, transform .18s, box-shadow .18s; }
+    .tombol:hover { background:var(--biru-tua); }
+    .tombol:disabled { background:#e3ecf6; border-color:#e3ecf6; color:var(--redup); cursor:default; }
+    .tombol.putih { background:#fff; color:var(--biru); }
+    .tombol.putih:hover { background:var(--biru-muda); }
+    .tombol.putih[aria-pressed="true"] { background:var(--kuning); border-color:var(--kuning); color:#4a3000; }
+    .tombol.putih[aria-pressed="true"]::before { content:"\2713\00a0"; }   /* centang: status tidak hanya lewat warna */
+    .tombol:active { transform:scale(.97); }
+    .bar { height:8px; border-radius:99px; background:#e3ecf6; overflow:hidden; }
+    .bar i { display:block; height:100%; background:var(--biru); border-radius:99px; transition:width .3s; }
+    .label { font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; background:var(--biru-muda); color:var(--biru-tua); white-space:nowrap; }
+    .label.selesai { background:#e3f6ec; color:var(--hijau); }
+    .label.belum { background:#eef2f7; color:var(--redup); }
+    .label.gagal { background:#fdecec; color:var(--merah); }
+    .kosong { color:var(--redup); text-align:center; padding:32px 12px; grid-column:1/-1; }
+
+    /* ---------- 4. DAFTAR UJIAN ---------- */
+    .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:20px; }
+    .chip { border:1px solid var(--garis); background:#fff; color:var(--redup); padding:9px 16px; border-radius:99px; font-size:13px; font-weight:600; transition:all .18s; }
+    .chip[aria-pressed="true"] { background:var(--biru); border-color:var(--biru); color:#fff; }
+    .grid-ujian { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px; }
+    .u-kartu { display:flex; flex-direction:column; gap:10px; background:#fff; border:1px solid var(--garis); border-radius:var(--radius); padding:20px; transition:box-shadow .2s, transform .2s, border-color .2s; }
+    .u-atas { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+    .u-kartu h3 { font-size:16px; line-height:1.4; }
+    .u-info { display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--redup); flex:1; }
+    .u-info span { display:flex; align-items:center; gap:5px; }
+    .u-info .ikon { width:16px; height:16px; }
+    .u-aksi { display:flex; gap:8px; }
+    .u-aksi > * { flex:1; text-align:center; }
+    .mati { background:#e3ecf6; color:var(--redup); border-color:#e3ecf6; cursor:not-allowed; }
+
+    /* ---------- 5. MENGERJAKAN UJIAN ---------- */
+    body.fokus .sidebar, body.fokus .bar-hp, body.fokus .menu-bawah { display:none !important; }
+    body.fokus .app { grid-template-columns:1fr; }
+    body.fokus .utama { width:100%; max-width:1100px; margin:0 auto; padding:20px 16px 40px; }
+    .kepala-ujian { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:16px; padding:12px 18px; }
+    .kepala-ujian h1 { font-size:16px; flex:1 1 220px; }
+    .kepala-ujian small { display:block; font-size:12px; font-weight:600; color:var(--merah); }
+    .kepala-ujian .bar { flex:1 1 140px; max-width:220px; }
+    .waktu { display:flex; align-items:center; gap:8px; font-size:20px; font-weight:700; font-variant-numeric:tabular-nums; color:var(--biru); }
+    .waktu.genting { color:var(--merah); }
+    .ujian-grid { display:grid; grid-template-columns:1fr 280px; gap:16px; align-items:start; }
+    .nomor { font-size:13px; font-weight:700; color:var(--biru); }
+    .teks-soal { font-size:17px; line-height:1.6; margin:6px 0 18px; max-width:68ch; }
+    .opsi { display:block; width:100%; text-align:left; padding:12px 16px; margin-bottom:8px; background:#fff; border:1.5px solid var(--garis); border-radius:6px; font-size:14px; color:var(--teks); transition:border-color .18s, background .18s; }
+    .opsi b { display:inline-grid; place-items:center; width:26px; height:26px; border-radius:50%; background:var(--biru-muda); color:var(--biru); font-size:12px; margin-right:12px; }
+    .opsi.pilih { border-color:var(--biru); background:var(--biru-muda); font-weight:600; }
+    .opsi.pilih b { background:var(--biru); color:#fff; }
+    .aksi-soal { display:flex; align-items:stretch; gap:12px; margin-top:22px; }
+    .aksi-soal .tombol { display:inline-flex; align-items:center; justify-content:center; min-height:48px; }
+    .aksi-soal #btRagu { flex:1; min-width:0; padding:0 12px; }
+    .aksi-soal .ikon-saja { width:60px; flex-shrink:0; padding:0; }
+    .aksi-soal .ikon-saja .ikon { width:24px; height:24px; stroke-width:2.2; }
+    .nav-soal { display:grid; grid-template-columns:repeat(5,1fr); gap:8px; margin:12px 0; }
+    .no { position:relative; height:40px; border:1.5px solid var(--garis); background:#fff; border-radius:6px; font-weight:700; font-size:14px; color:var(--teks); }
+    .no.jawab { background:var(--biru); border-color:var(--biru); color:#fff; }
+    .no.ragu { background:var(--kuning); border-color:var(--kuning); color:#4a3000; }
+    .no.ragu::after { content:""; position:absolute; top:4px; right:4px; width:6px; height:6px; border-radius:50%; background:#4a3000; }
+    .no.aktif { box-shadow:0 0 0 2px #fff, 0 0 0 4px var(--teks); }
+    .legenda { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--redup); }
+    .legenda i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-2px; border:1.5px solid var(--garis); }
+    .legenda .j { background:var(--biru); border-color:var(--biru); }
+    .legenda .r { background:var(--kuning); border-color:var(--kuning); }
+    .simpan-info { font-size:12px; color:var(--redup); margin:12px 0; }
+
+    /* ---------- 6. HASIL ---------- */
+    .skor-besar { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+    .skor-besar b { font-size:48px; line-height:1; color:var(--biru); }
+    .skor-besar b.lulus { color:var(--hijau); }
+    .rincian { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:20px 0; }
+    .rincian div { background:var(--latar); border-radius:var(--radius); padding:12px 14px; }
+    .rincian b { display:block; font-size:20px; }
+    .rincian span { font-size:12px; color:var(--redup); }
+    .soal { margin-top:22px; max-width:640px; }
+    .soal > p { font-weight:700; margin-bottom:10px; }
+    .soal .opsi { cursor:default; }
+    .soal .opsi.benar { border-color:var(--hijau); background:#e9f8f0; font-weight:600; }
+    .soal .opsi.benar b { background:var(--hijau); color:#fff; }
+    .soal .opsi.salah { border-color:var(--merah); background:#fdecec; }
+    .soal .opsi.salah b { background:var(--merah); color:#fff; }
+    .penjelasan { font-size:13px; color:var(--redup); background:var(--latar); padding:10px 14px; border-radius:6px; margin-top:4px; }
+    .kembali { display:inline-flex; gap:6px; color:var(--biru); font-weight:600; font-size:14px; margin-bottom:14px; }
+
+    /* Dialog konfirmasi */
+    dialog { margin:auto; width:calc(100% - 32px); max-width:440px; padding:24px; border:1px solid var(--garis); border-radius:var(--radius); color:var(--teks); }
+    dialog::backdrop { background:rgba(27,58,92,.5); }
+    dialog h2 { font-size:18px; margin-bottom:10px; }
+    dialog ul { padding-left:20px; font-size:14px; line-height:1.7; }
+    dialog p { font-size:14px; line-height:1.6; }
+    .dlg-aksi { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
+
+    @media (hover:hover) {
+      .menu a:not([aria-current]):hover, .keluar:hover { background:rgba(255,255,255,.16); }
+      .u-kartu:hover { transform:translateY(-4px); border-color:var(--biru); box-shadow:0 10px 24px rgba(0,159,232,.15); }
+      .tombol:not(:disabled):hover { transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,159,232,.35); }
+      .chip:hover:not([aria-pressed="true"]), .opsi:hover, .no:hover { border-color:var(--biru); }
+    }
+
+    /* ---------- 7. RESPONSIF ---------- */
+    @media (max-width:900px) {
+      .app { grid-template-columns:1fr; }
+      .sidebar { display:none; }
+      .bar-hp { display:flex; justify-content:space-between; align-items:center; background:var(--biru); color:#fff; padding:14px 20px; }
+      .bar-hp .logo { padding:0; font-size:18px; }
+      .bar-hp button { background:none; border:1px solid rgba(255,255,255,.7); color:#fff; padding:6px 14px; border-radius:3px; font-size:13px; font-weight:600; }
+      .utama { padding:20px 16px 96px; }
+      .menu-bawah { display:grid; grid-template-columns:repeat(6,1fr); position:fixed; left:0; right:0; bottom:0; z-index:10; background:#fff; border-top:1px solid var(--garis); padding:6px 4px max(6px, env(safe-area-inset-bottom)); }
+      .menu-bawah a { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 0; font-size:11px; font-weight:600; color:var(--redup); }
+      .menu-bawah a[aria-current="page"] { color:var(--biru); }
+      .judul-halaman h1 { font-size:20px; }
+      .ujian-grid { grid-template-columns:1fr; }
+    }
+    @media (max-width:560px) {
+      .rincian { grid-template-columns:repeat(2,1fr); }
+      .kepala-ujian .bar { max-width:none; }
+    }
+    @media (prefers-reduced-motion:reduce) { * { transition:none !important; transform:none !important; } }
+  </style>
+  <script src="js/config.js"></script>
+  <script src="js/app.js" data-peran="siswa"></script>
+  <script src="js/lms.js"></script>
+</head>
+
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-task" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h14"/></symbol>
+    <symbol id="i-cbt" viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"/></symbol>
+    <symbol id="i-nilai" viewBox="0 0 24 24"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-kiri" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-kanan" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-cek" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  </svg>
+
+  <div class="bar-hp">
+    <a href="dashboard.html" class="logo">Ruang Informatika</a>
+    <button type="button" id="keluarHp">Keluar</button>
+  </div>
+
+  <div class="app">
+    <aside class="sidebar">
+      <a href="dashboard.html" class="logo">Ruang Informatika</a>
+      <nav class="menu" id="menuSamping" aria-label="Menu utama"></nav>
+      <button type="button" class="keluar" id="keluarLaptop"><svg class="ikon"><use href="#i-out"/></svg> Keluar</button>
+    </aside>
+
+    <main class="utama">
+
+      <!-- ===== TAMPILAN 1: DAFTAR UJIAN ===== -->
+      <section id="tampilDaftar">
+        <div class="judul-halaman">
+          <h1>CBT</h1>
+          <p>Ujian dan latihan berbasis komputer. Jawabanmu tersimpan otomatis, jadi aman jika koneksi terputus.</p>
+        </div>
+        <div class="chips" id="chips">
+          <button type="button" class="chip" data-f="semua" aria-pressed="true">Semua</button>
+          <button type="button" class="chip" data-f="buka" aria-pressed="false">Bisa dikerjakan</button>
+          <button type="button" class="chip" data-f="selesai" aria-pressed="false">Sudah selesai</button>
+        </div>
+        <div class="grid-ujian" id="gridUjian"></div>
+      </section>
+
+      <!-- ===== TAMPILAN 2: MENGERJAKAN ===== -->
+      <section id="tampilUjian" hidden>
+        <div class="kartu kepala-ujian">
+          <h1><span id="ujJudul"></span><small id="ujPeringatan" hidden></small></h1>
+          <div class="bar" id="ujBar" aria-label="Soal terjawab"><i></i></div>
+          <div class="waktu" id="waktuBox"><svg class="ikon"><use href="#i-clock"/></svg><span id="waktu">00:00</span></div>
+        </div>
+        <div class="ujian-grid">
+          <div class="kartu" id="kotakSoal"></div>
+          <aside class="kartu">
+            <b style="font-size:15px">Nomor soal</b>
+            <div class="nav-soal" id="navSoal"></div>
+            <div class="legenda"><span><i class="j"></i>Dijawab</span><span><i class="r"></i>Ragu-ragu</span><span><i></i>Belum</span></div>
+            <p class="simpan-info" role="status">Jawaban tersimpan otomatis.</p>
+            <button type="button" class="tombol" id="tombolSelesai" style="width:100%">Selesai ujian</button>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ===== TAMPILAN 3: HASIL ===== -->
+      <section id="tampilHasil" hidden>
+        <a href="#daftar" class="kembali">← Semua ujian</a>
+        <div class="kartu" id="kotakHasil"></div>
+      </section>
+    </main>
+  </div>
+
+  <nav class="menu-bawah" id="menuBawah" aria-label="Menu utama"></nav>
+
+  <dialog id="dlg">
+    <h2 id="dlgJudul"></h2>
+    <div id="dlgIsi"></div>
+    <div class="dlg-aksi">
+      <button type="button" class="tombol putih" id="dlgBatal">Batal</button>
+      <button type="button" class="tombol" id="dlgOk"></button>
+    </div>
+  </dialog>
+
+  <script>
+    /* ============================================================
+       JAVASCRIPT CBT
+       1. Menu & keluar     2. Data ujian (contoh)    3. Penyimpanan
+       4. Daftar ujian      5. Mengerjakan            6. Hasil
+       7. Rute (hash)
+    ============================================================ */
+
+    // ---------- 1. MENU & KELUAR ----------
+    const menu = [
+      { nama: 'Beranda', ikon: 'home',  href: 'dashboard.html' },
+      { nama: 'Materi',  ikon: 'book',  href: 'materi.html' },
+      { nama: 'Tugas',   ikon: 'task',  href: 'tugas.html' },
+      { nama: 'CBT',     ikon: 'cbt',   href: 'cbt.html' },
+      { nama: 'Nilai',   ikon: 'nilai', href: 'nilai.html' },
+      { nama: 'Profil',  ikon: 'user',  href: 'profil.html' }
+    ];
+    const halamanIni = ri.halaman();
+    const htmlMenu = menu.map(function (m) {
+      const aktif = m.href === halamanIni ? ' aria-current="page"' : '';
+      return '<a href="' + m.href + '"' + aktif + '><svg class="ikon"><use href="#i-' + m.ikon + '"/></svg>' + m.nama + '</a>';
+    }).join('');
+    document.getElementById('menuSamping').innerHTML = htmlMenu;
+    document.getElementById('menuBawah').innerHTML = htmlMenu;
+    function keluar() {
+      try { sessionStorage.removeItem('akunAktif'); localStorage.removeItem('akunAktif'); } catch (e) {}
+      window.location.replace('index.html');
+    }
+    document.getElementById('keluarLaptop').addEventListener('click', keluar);
+    document.getElementById('keluarHp').addEventListener('click', keluar);
+
+    // ---------- 2. DATA UJIAN (dari guru, lewat ri.lms) ----------
+    // Soal diambil dari server TANPA kunci jawaban; nilai dihitung di server.
+    const KKM = 75;   // nilai minimal tuntas
+    const esc = ri.lms.esc;
+    let ujian = [];
+    const huruf = ['A', 'B', 'C', 'D', 'E'];
+    const $ = function (id) { return document.getElementById(id); };
+    function ambil(k, d) { try { const s = localStorage.getItem(k); return s ? JSON.parse(s) : d; } catch (e) { return d; } }
+    function simpan(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function cari(id) { return ujian.find(function (x) { return String(x.id) === String(id); }); }
+    function tgl(t) { return new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+    const TOLERANSI = 60000;
+
+    // Kotak konfirmasi
+    function konfirmasi(judul, isi, teksOk, aksi, tanpaBatal) {
+      $('dlgJudul').textContent = judul; $('dlgIsi').innerHTML = isi; $('dlgOk').textContent = teksOk;
+      $('dlgBatal').hidden = !!tanpaBatal;
+      $('dlgOk').onclick = function () { $('dlg').close(); aksi(); };
+      $('dlgBatal').onclick = function () { $('dlg').close(); };
+      $('dlg').showModal();
+    }
+    function pesan(judul, isi) { konfirmasi(judul, '<p>' + esc(isi) + '</p>', 'Oke', function () {}, true); }
+
+    // ---------- 3. STATUS SATU UJIAN ----------
+    function statusUjian(u) {
+      const now = Date.now();
+      const aktif = u.percobaan.find(function (p) { return !p.selesai; });
+      const selesai = u.percobaan.filter(function (p) { return p.selesai; }).sort(function (a, b) { return new Date(b.selesai) - new Date(a.selesai); })[0];
+      const buka = u.buka_mulai && now >= new Date(u.buka_mulai).getTime() && (!u.tutup || now < new Date(u.tutup).getTime());
+      return { aktif: aktif, habis: aktif && now > new Date(aktif.batas).getTime() + TOLERANSI, selesai: selesai, buka: buka,
+               belum: u.buka_mulai && now < new Date(u.buka_mulai).getTime(), tutup: u.tutup && now >= new Date(u.tutup).getTime() };
+    }
+
+    // ---------- 4. DAFTAR UJIAN ----------
+    let filter = 'semua';
+    function kartuUjian(u) {
+      const st = statusUjian(u);
+      let label, aksi;
+      if (st.aktif && st.habis) {
+        label = '<span class="label gagal">Waktu habis</span>';
+        aksi = '<button type="button" class="tombol" data-kumpul="' + esc(st.aktif.id) + '">Kumpulkan jawaban</button>';
+      } else if (st.aktif) {
+        label = '<span class="label">Sedang berjalan</span>';
+        aksi = '<a class="tombol" href="#ujian-' + esc(u.id) + '">Lanjutkan</a>';
+      } else if (st.selesai) {
+        const sk = Math.round(+st.selesai.skor);
+        label = '<span class="label ' + (sk >= KKM ? 'selesai' : 'gagal') + '">Nilai ' + sk + '</span>';
+        aksi = '<a class="tombol putih" href="#hasil-' + esc(st.selesai.id) + '">Lihat hasil</a>' +
+               (u.boleh_ulang && st.buka ? '<button type="button" class="tombol" data-mulai="' + esc(u.id) + '">Kerjakan lagi</button>' : '');
+      } else if (st.buka) {
+        label = '<span class="label">Dibuka</span>';
+        aksi = '<button type="button" class="tombol" data-mulai="' + esc(u.id) + '">Mulai</button>';
+      } else if (st.tutup) {
+        label = '<span class="label belum">Ditutup</span>';
+        aksi = '<span class="tombol mati">Sudah ditutup</span>';
+      } else {
+        label = '<span class="label belum">Belum dibuka</span>';
+        aksi = '<span class="tombol mati">Dibuka ' + (u.buka_mulai ? tgl(u.buka_mulai) : 'nanti') + '</span>';
+      }
+      const jadwal = u.buka_mulai ? tgl(u.buka_mulai) : 'Jadwal menyusul';
+      return '<div class="u-kartu"><div class="u-atas"><b style="font-size:13px;color:var(--biru)">' + jadwal + '</b>' + label + '</div>' +
+        '<h3>' + esc(u.judul) + '</h3>' +
+        '<div class="u-info"><span><svg class="ikon"><use href="#i-clock"/></svg>' + u.durasi_menit + ' menit</span>' +
+        '<span><svg class="ikon"><use href="#i-list"/></svg>' + (u.jumlah_soal ? u.jumlah_soal + ' soal' : 'Soal menyusul') + '</span>' +
+        (u.boleh_ulang ? '<span>Boleh diulang</span>' : '') + '</div>' +
+        '<div class="u-aksi">' + aksi + '</div></div>';
+    }
+    function gambarDaftar() {
+      const tampil = ujian.filter(function (u) {
+        const st = statusUjian(u);
+        if (filter === 'buka') return (st.buka && !st.selesai) || !!st.aktif || (st.buka && u.boleh_ulang);
+        if (filter === 'selesai') return !!st.selesai;
+        return true;
+      });
+      $('gridUjian').innerHTML = tampil.length ? tampil.map(kartuUjian).join('')
+        : '<p class="kosong">' + (ujian.length ? 'Belum ada ujian di kategori ini.' : 'Belum ada ujian dari guru untuk kelasmu.') + '</p>';
+    }
+    async function muatDaftar() {
+      $('gridUjian').innerHTML = '<p class="kosong">Memuat ujian...</p>';
+      try { ujian = await ri.lms.ujianSiswa(); gambarDaftar(); }
+      catch (e) { $('gridUjian').innerHTML = '<p class="kosong">Gagal memuat ujian: ' + esc(e.message) + '</p>'; }
+    }
+    $('chips').addEventListener('click', function (e) {
+      const c = e.target.closest('.chip'); if (!c) return;
+      filter = c.dataset.f;
+      document.querySelectorAll('.chip').forEach(function (x) { x.setAttribute('aria-pressed', x === c ? 'true' : 'false'); });
+      gambarDaftar();
+    });
+    $('gridUjian').addEventListener('click', async function (e) {
+      const k = e.target.closest('[data-kumpul]');
+      if (k) {
+        k.disabled = true;
+        try { await ri.lms.kumpulkanUjian(k.dataset.kumpul, null, 0); location.hash = '#hasil-' + k.dataset.kumpul; }
+        catch (err) { k.disabled = false; pesan('Gagal mengumpulkan', err.message); }
+        return;
+      }
+      const t = e.target.closest('[data-mulai]'); if (!t) return;
+      const u = cari(t.dataset.mulai);
+      konfirmasi('Mulai ' + u.judul + '?',
+        '<ul><li>Waktu ' + u.durasi_menit + ' menit, dan timer tidak berhenti walau halaman ditutup.</li>' +
+        '<li>Jawaban tersimpan otomatis ke server setiap kali kamu memilih.</li>' +
+        '<li>Berpindah tab atau aplikasi akan tercatat.</li>' +
+        '<li>Jawaban dikumpulkan otomatis saat waktu habis.</li></ul>',
+        'Mulai sekarang', function () { location.hash = '#ujian-' + u.id; });
+    });
+
+    // ---------- 5. MENGERJAKAN ----------
+    // ses.jawab dan ses.ragu memakai nomor urut soal (0, 1, 2, ...). Cadangan disimpan di perangkat ("cbtLokal").
+    let u = null, ses = null, no = 0, timer = null, tundaSimpan = null, mengirim = false, gagalSimpan = false;
+    function jawabanServer() { const j = {}; Object.keys(ses.jawab).forEach(function (i) { j[u.soal[i].id] = ses.jawab[i]; }); return j; }
+    function simpanLokal() { const c = ambil('cbtLokal', {}); c[ses.pid] = { jawab: ses.jawab, ragu: ses.ragu, langgar: ses.langgar }; simpan('cbtLokal', c); }
+    function hapusLokal(pid) { const c = ambil('cbtLokal', {}); delete c[pid]; simpan('cbtLokal', c); }
+    function infoSimpan(t, galat) { const el = document.querySelector('.simpan-info'); if (el) { el.textContent = t; el.style.color = galat ? 'var(--merah)' : ''; } }
+    function simpanSesi() {
+      simpanLokal();
+      clearTimeout(tundaSimpan);
+      infoSimpan('Menyimpan...');
+      tundaSimpan = setTimeout(kirimJawaban, 700);
+    }
+    async function kirimJawaban() {
+      if (!ses || mengirim) return;
+      try { await ri.lms.simpanJawaban(ses.pid, jawabanServer(), ses.langgar); gagalSimpan = false; infoSimpan('Jawaban tersimpan ke server.'); }
+      catch (e) { gagalSimpan = true; infoSimpan('Belum tersimpan ke server (koneksi?). Tersimpan di perangkat, dicoba lagi otomatis.', true); }
+    }
+    function mm(d) { return String(Math.floor(d / 60)).padStart(2, '0') + ':' + String(d % 60).padStart(2, '0'); }
+
+    function gambarSoal() {
+      const idx = ses.urut[no], s = u.soal[idx], n = u.soal.length;
+      const ragu = !!ses.ragu[idx];
+      $('kotakSoal').innerHTML =
+        '<div class="nomor">Soal ' + (no + 1) + ' dari ' + n + '</div>' +
+        '<p class="teks-soal">' + esc(s.t) + '</p>' +
+        s.o.map(function (t, i) {
+          return '<button type="button" class="opsi' + (ses.jawab[idx] === i ? ' pilih' : '') + '" data-i="' + i + '" aria-pressed="' + (ses.jawab[idx] === i) + '"><b>' + huruf[i] + '</b>' + esc(t) + '</button>';
+        }).join('') +
+        '<div class="aksi-soal"><button type="button" class="tombol putih ikon-saja" id="btSebelum" aria-label="Soal sebelumnya" title="Soal sebelumnya"' + (no === 0 ? ' disabled' : '') + '><svg class="ikon"><use href="#i-kiri"/></svg></button>' +
+        '<button type="button" class="tombol putih" id="btRagu" aria-pressed="' + ragu + '">Ragu-ragu</button>' +
+        '<button type="button" class="tombol ikon-saja" id="btLanjut" aria-label="' + (no === n - 1 ? 'Selesai ujian' : 'Soal berikutnya') + '" title="' + (no === n - 1 ? 'Selesai ujian' : 'Soal berikutnya') + '"><svg class="ikon"><use href="#' + (no === n - 1 ? 'i-cek' : 'i-kanan') + '"/></svg></button></div>';
+      gambarNav();
+    }
+    function gambarNav() {
+      const n = u.soal.length; let terjawab = 0, html = '';
+      for (let p = 0; p < n; p++) {
+        const idx = ses.urut[p], dj = ses.jawab[idx] !== undefined; if (dj) terjawab++;
+        const kelas = 'no' + (ses.ragu[idx] ? ' ragu' : dj ? ' jawab' : '') + (p === no ? ' aktif' : '');
+        html += '<button type="button" class="' + kelas + '" data-n="' + p + '" aria-label="Soal ' + (p + 1) + (ses.ragu[idx] ? ', ragu-ragu' : dj ? ', sudah dijawab' : ', belum dijawab') + '">' + (p + 1) + '</button>';
+      }
+      $('navSoal').innerHTML = html;
+      $('ujBar').firstElementChild.style.width = Math.round(terjawab / n * 100) + '%';
+      $('ujBar').setAttribute('aria-label', terjawab + ' dari ' + n + ' soal terjawab');
+    }
+    $('kotakSoal').addEventListener('click', function (e) {
+      if (!ses) return;
+      const idx = ses.urut[no], n = u.soal.length, o = e.target.closest('.opsi');
+      if (o) { ses.jawab[idx] = +o.dataset.i; simpanSesi(); gambarSoal(); return; }
+      const t = e.target.closest('.tombol'); if (!t) return;
+      if (t.id === 'btRagu') { if (ses.ragu[idx]) delete ses.ragu[idx]; else ses.ragu[idx] = 1; simpanLokal(); gambarSoal(); }
+      else if (t.id === 'btSebelum') { no--; gambarSoal(); }
+      else if (t.id === 'btLanjut') { if (no < n - 1) { no++; gambarSoal(); } else tanyaSelesai(); }
+    });
+    $('navSoal').addEventListener('click', function (e) {
+      const b = e.target.closest('.no'); if (b) { no = +b.dataset.n; gambarSoal(); }
+    });
+    $('tombolSelesai').addEventListener('click', function () { if (ses) tanyaSelesai(); });
+    document.addEventListener('keydown', function (e) {   // pintasan: panah kiri/kanan, huruf A-E
+      if (!ses || $('tampilUjian').hidden || $('dlg').open) return;
+      const n = u.soal.length, k = e.key.toLowerCase(), i = huruf.map(function (h) { return h.toLowerCase(); }).indexOf(k);
+      if (e.key === 'ArrowRight' && no < n - 1) { no++; gambarSoal(); }
+      else if (e.key === 'ArrowLeft' && no > 0) { no--; gambarSoal(); }
+      else if (i > -1 && i < u.soal[ses.urut[no]].o.length) { ses.jawab[ses.urut[no]] = i; simpanSesi(); gambarSoal(); }
+    });
+
+    function tanyaSelesai() {
+      const n = u.soal.length; let jawab = 0, ragu = 0;
+      for (let i = 0; i < n; i++) { if (ses.jawab[i] !== undefined) jawab++; if (ses.ragu[i]) ragu++; }
+      let isi = '<p>Terjawab <b>' + jawab + '</b> dari ' + n + ' soal.</p>';
+      if (n - jawab) isi += '<p style="color:var(--merah)"><b>' + (n - jawab) + ' soal belum dijawab.</b></p>';
+      if (ragu) isi += '<p>' + ragu + ' soal masih ditandai ragu-ragu.</p>';
+      isi += '<p style="margin-top:8px">Setelah dikumpulkan, jawaban tidak bisa diubah.</p>';
+      konfirmasi('Kumpulkan jawaban?', isi, 'Kumpulkan jawaban', selesai);
+    }
+    async function selesai() {
+      if (!ses || mengirim) return;
+      mengirim = true; clearInterval(timer); clearTimeout(tundaSimpan);
+      if ($('dlg').open) $('dlg').close();
+      infoSimpan('Mengirim jawaban...');
+      const pid = ses.pid;
+      try {
+        await ri.lms.kumpulkanUjian(pid, jawabanServer(), ses.langgar);
+        hapusLokal(pid); ses = null; mengirim = false;
+        location.hash = '#hasil-' + pid;
+      } catch (e) {
+        mengirim = false;
+        infoSimpan('Gagal mengirim. Periksa koneksi lalu coba lagi.', true);
+        konfirmasi('Jawaban belum terkirim', '<p>' + esc(e.message) + '</p><p>Jawabanmu masih tersimpan di perangkat ini. Pastikan internet tersambung lalu coba lagi.</p>', 'Coba kirim lagi', selesai);
+      }
+    }
+    function tik() {
+      if (!ses) return;
+      const sisa = Math.max(0, Math.round((ses.akhir - Date.now()) / 1000));
+      $('waktu').textContent = mm(sisa);
+      $('waktuBox').classList.toggle('genting', sisa < 300);
+      if (sisa <= 0) { selesai(); return; }
+      if (gagalSimpan && sisa % 10 === 0) kirimJawaban();   // coba ulang simpan yang gagal
+    }
+    // Catat jika siswa pindah tab atau aplikasi saat ujian
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden || !ses || $('tampilUjian').hidden) return;
+      ses.langgar++; simpanSesi();
+      $('ujPeringatan').hidden = false;
+      $('ujPeringatan').textContent = 'Kamu meninggalkan halaman ujian ' + ses.langgar + ' kali. Ini tercatat.';
+    });
+
+    async function bukaUjian(idUjian) {
+      $('kotakSoal').innerHTML = '<p class="kosong">Menyiapkan soal...</p>'; $('navSoal').innerHTML = '';
+      let s;
+      try { s = await ri.lms.mulaiUjian(idUjian); }
+      catch (e) { location.hash = '#daftar'; pesan('Ujian tidak bisa dimulai', e.message); return; }
+      if (location.hash !== '#ujian-' + idUjian) return;   // pengguna sudah pindah halaman
+      // Waktu dihitung dari jam server agar jam HP yang salah tidak berpengaruh
+      const akhir = Date.now() + (new Date(s.batas).getTime() - new Date(s.sekarang).getTime());
+      u = { id: s.ujian_id, judul: s.judul, soal: s.soal };
+      const lokal = ambil('cbtLokal', {})[s.id] || {}, jawab = {};
+      s.soal.forEach(function (q, i) { if (typeof s.jawaban[q.id] === 'number') jawab[i] = s.jawaban[q.id]; });
+      Object.assign(jawab, lokal.jawab || {});          // cadangan perangkat lebih baru jika simpan ke server sempat gagal
+      ses = { pid: s.id, akhir: akhir, urut: s.soal.map(function (q, i) { return i; }), jawab: jawab, ragu: lokal.ragu || {}, langgar: Math.max(s.langgar || 0, lokal.langgar || 0) };
+      $('ujJudul').textContent = u.judul;
+      $('ujPeringatan').hidden = !ses.langgar;
+      if (ses.langgar) $('ujPeringatan').textContent = 'Kamu meninggalkan halaman ujian ' + ses.langgar + ' kali. Ini tercatat.';
+      infoSimpan('Jawaban tersimpan otomatis ke server.');
+      if (lokal.jawab && Object.keys(lokal.jawab).length) kirimJawaban();
+      no = 0; gambarSoal(); tik(); clearInterval(timer); timer = setInterval(tik, 1000);
+    }
+
+    // ---------- 6. HASIL ----------
+    async function bukaHasil(pid) {
+      $('kotakHasil').innerHTML = '<p class="kosong">Memuat hasil...</p>';
+      let h;
+      try { h = await ri.lms.hasilPercobaan(pid); }
+      catch (e) { $('kotakHasil').innerHTML = '<p class="kosong">' + esc(e.message) + '</p>'; return; }
+      const skor = Math.round(+h.skor), lulus = skor >= KKM, n = h.total;
+      const kosong = h.soal.filter(function (s) { return s.j === null || s.j === undefined; }).length, salah = n - h.benar - kosong;
+      $('kotakHasil').innerHTML =
+        '<div class="judul-halaman" style="margin:0"><h1>' + esc(h.judul) + '</h1></div>' +
+        '<div class="skor-besar" style="margin-top:14px"><b class="' + (lulus ? 'lulus' : '') + '">' + skor + '</b>' +
+        '<div><span class="label ' + (lulus ? 'selesai' : 'gagal') + '">' + (lulus ? 'Tuntas' : 'Belum tuntas') + '</span>' +
+        '<p style="font-size:13px;color:var(--redup);margin-top:6px">Nilai minimal ' + KKM + '</p></div></div>' +
+        '<div class="rincian"><div><b>' + h.benar + '</b><span>Benar</span></div><div><b>' + salah + '</b><span>Salah</span></div>' +
+        '<div><b>' + kosong + '</b><span>Tidak dijawab</span></div><div><b>' + mm(Math.max(0, h.detik)) + '</b><span>Waktu dipakai</span></div></div>' +
+        (h.langgar ? '<p style="font-size:13px;color:var(--merah)">Kamu meninggalkan halaman ujian ' + h.langgar + ' kali.</p>' : '') +
+        '<h2 style="font-size:17px;margin-top:20px">' + (h.pembahasan ? 'Pembahasan' : 'Jawabanmu') + '</h2>' +
+        (h.pembahasan ? '' : '<p class="catatan" style="font-size:13px;color:var(--redup)">Kunci dan pembahasan disembunyikan oleh guru.</p>') +
+        h.soal.map(function (s, p) {
+          const j = s.j;
+          return '<div class="soal"><p>' + (p + 1) + '. ' + esc(s.t) + '</p>' +
+            s.o.map(function (t, i) {
+              const kls = h.pembahasan ? (i === s.b ? ' benar' : i === j ? ' salah' : '') : (i === j ? ' pilih' : '');
+              return '<div class="opsi' + kls + '"><b>' + huruf[i] + '</b>' + esc(t) + (i === j ? ' (jawabanmu)' : '') + '</div>';
+            }).join('') +
+            (h.pembahasan ? '<div class="penjelasan">' + (j === null || j === undefined ? 'Tidak dijawab. ' : '') + esc(s.p || '') + '</div>' : '') + '</div>';
+        }).join('');
+    }
+
+    // ---------- 7. RUTE (berdasarkan hash) ----------
+    function rute() {
+      clearInterval(timer);
+      if (ses && !mengirim) { clearTimeout(tundaSimpan); kirimJawaban(); }
+      ses = null;
+      const m = location.hash.match(/^#(ujian|hasil)-([\w-]+)$/);
+      const layar = m ? m[1] : 'daftar';
+      $('tampilDaftar').hidden = layar !== 'daftar';
+      $('tampilUjian').hidden = layar !== 'ujian';
+      $('tampilHasil').hidden = layar !== 'hasil';
+      document.body.classList.toggle('fokus', layar === 'ujian');
+      if (layar === 'daftar') muatDaftar();
+      if (layar === 'ujian') bukaUjian(m[2]);
+      if (layar === 'hasil') bukaHasil(m[2]);
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener('hashchange', rute);
+    rute();
+  </script>
+</body>
+</html>

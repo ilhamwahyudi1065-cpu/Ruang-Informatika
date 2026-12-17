@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  TAHAP 6: HALAMAN NILAI
+  Isi halaman:
+   (a) Ringkasan : rata-rata, nilai tertinggi, jumlah tuntas
+   (b) Grafik    : perkembangan nilai (8 nilai terakhir)
+   (c) Daftar    : semua nilai + filter jenis. Nilai CBT diambil
+                   otomatis dari halaman CBT (localStorage "cbtHasil")
+   (d) Per bab   : rata-rata tiap bab, bab di bawah KKM diberi tautan
+                   untuk belajar lagi
+   (e) Cetak     : tombol "Cetak rekap" (bisa disimpan sebagai PDF)
+  Kerangka (sidebar, menu bawah) sama dengan dashboard.html.
+  Data di bagian JavaScript masih DATA CONTOH.
+============================================================= -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Nilai | Ruang Informatika</title>
+
+  <!-- FAVICON: ikon kecil di tab browser. Ikon ada di folder img -->
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="theme-color" content="#009fe8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Alfa+Slab+One&display=swap" rel="stylesheet">
+
+  <style>
+    /* ---------- 1. VARIABEL & DASAR (sama dengan halaman lain) ---------- */
+    :root {
+      --biru:#009fe8; --biru-tua:#0086c4; --biru-muda:#e6f5fd; --teks:#1b3a5c; --redup:#7a93ad;
+      --garis:#c5d6ea; --latar:#f5f7fb; --hijau:#1e9e5a; --merah:#d64545; --kuning:#ffb84d;
+      --radius:6px; --lebar-menu:240px;
+    }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    html { -webkit-text-size-adjust:100%; }
+    body { font-family:'Open Sans', system-ui, sans-serif; color:var(--teks); background:var(--latar); }
+    a { color:inherit; text-decoration:none; }
+    button { font-family:inherit; cursor:pointer; }
+    :focus-visible { outline:3px solid var(--kuning); outline-offset:2px; }
+    .ikon { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+
+    /* ---------- 2. KERANGKA ---------- */
+    .app { display:grid; grid-template-columns:var(--lebar-menu) 1fr; min-height:100vh; }
+    .sidebar { position:sticky; top:0; height:100vh; background:var(--biru); color:#fff; display:flex; flex-direction:column; padding:24px 16px; }
+    .logo { font-family:'Alfa Slab One', Georgia, serif; font-size:20px; line-height:1.2; padding:0 10px 28px; display:block; }
+    .menu { display:flex; flex-direction:column; gap:4px; }
+    .menu a { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:4px; font-size:14px; font-weight:600; color:rgba(255,255,255,.92); transition:background .18s; }
+    .menu a[aria-current="page"] { background:#fff; color:var(--biru); }
+    .keluar { margin-top:auto; display:flex; align-items:center; gap:12px; padding:12px 14px; border:none; background:none; color:#fff; font-size:14px; font-weight:600; border-radius:4px; text-align:left; }
+    .bar-hp, .menu-bawah { display:none; }
+
+    /* ---------- 3. ISI HALAMAN ---------- */
+    .utama { padding:32px 36px 48px; min-width:0; }
+    .atas { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
+    .atas h1 { font-size:24px; }
+    .atas p { color:var(--redup); font-size:14px; margin-top:2px; }
+    .kartu { background:#fff; border:1px solid var(--garis); border-radius:var(--radius); padding:20px; }
+    .kartu h2 { font-size:16px; margin-bottom:14px; }
+    .tombol { display:inline-block; padding:10px 20px; border-radius:3px; font-size:13px; font-weight:700; border:1.5px solid var(--biru); background:var(--biru); color:#fff; white-space:nowrap; transition:background .18s, transform .18s, box-shadow .18s; }
+    .tombol:hover { background:var(--biru-tua); }
+    .tombol.putih { background:#fff; color:var(--biru); }
+    .tombol.putih:hover { background:var(--biru-muda); }
+    .tombol.kecil { padding:7px 14px; }
+    .tombol:active { transform:scale(.97); }
+    .bar { height:8px; border-radius:99px; background:#e3ecf6; overflow:hidden; }
+    .bar i { display:block; height:100%; background:var(--biru); border-radius:99px; }
+    .bar.rendah i { background:var(--merah); }
+    .label { font-size:12px; font-weight:700; padding:3px 10px; border-radius:99px; background:#e3f6ec; color:var(--hijau); white-space:nowrap; }
+    .label.gagal { background:#fdecec; color:var(--merah); }
+    .kosong { color:var(--redup); text-align:center; padding:28px 12px; font-size:14px; }
+
+    .ringkasan { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; margin-bottom:16px; }
+    .stat { display:flex; align-items:center; gap:14px; }
+    .stat-ikon { width:46px; height:46px; border-radius:10px; background:var(--biru-muda); color:var(--biru); display:grid; place-items:center; flex-shrink:0; }
+    .stat b { display:block; font-size:22px; line-height:1.2; }
+    .stat span { font-size:13px; color:var(--redup); }
+    .grid { display:grid; grid-template-columns:1.7fr 1fr; gap:16px; align-items:start; }
+    .kolom { display:flex; flex-direction:column; gap:16px; min-width:0; }
+
+    /* Grafik */
+    .grafik svg { display:block; width:100%; height:auto; overflow:visible; }
+    .grafik text { font-family:inherit; font-size:11px; fill:var(--redup); }
+    .grafik .angka { font-size:12px; font-weight:700; fill:var(--teks); text-anchor:middle; }
+
+    /* Daftar nilai */
+    .chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px; }
+    .chip { border:1px solid var(--garis); background:#fff; color:var(--redup); padding:8px 14px; border-radius:99px; font-size:13px; font-weight:600; transition:all .18s; }
+    .chip[aria-pressed="true"] { background:var(--biru); border-color:var(--biru); color:#fff; }
+    .daftar { list-style:none; display:flex; flex-direction:column; }
+    .baris { display:flex; align-items:center; gap:14px; padding:14px 0; border-top:1px solid #e8eff7; }
+    .baris:first-child { border-top:none; }
+    .baris-isi { flex:1; min-width:0; }
+    .baris-isi b { display:block; font-size:14px; }
+    .baris-isi span { font-size:13px; color:var(--redup); }
+    .ikon-kotak { width:40px; height:40px; border-radius:8px; background:var(--biru-muda); color:var(--biru); display:grid; place-items:center; flex-shrink:0; }
+    .skor { font-weight:700; font-size:20px; min-width:34px; text-align:right; }
+    .skor.bagus { color:var(--hijau); }
+    .skor.rendah { color:var(--merah); }
+    .sisi { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+
+    /* Nilai per bab */
+    .bab { padding:12px 0; border-top:1px solid #e8eff7; }
+    .bab:first-of-type { border-top:none; padding-top:0; }
+    .bab-atas { display:flex; justify-content:space-between; gap:10px; font-size:14px; margin-bottom:8px; }
+    .bab-atas b { font-size:14px; }
+    .jalur { position:relative; }
+    .jalur::after { content:""; position:absolute; left:75%; top:-3px; bottom:-3px; width:2px; background:var(--teks); opacity:.45; }   /* garis KKM */
+    .bab small { display:flex; justify-content:space-between; margin-top:6px; font-size:12px; color:var(--merah); font-weight:600; }
+    .bab small a { color:var(--biru); text-decoration:underline; }
+    .catatan { font-size:12px; color:var(--redup); margin-top:12px; }
+
+    .cetak-judul { display:none; }
+    @media (hover:hover) {
+      .menu a:not([aria-current]):hover, .keluar:hover { background:rgba(255,255,255,.16); }
+      .tombol:hover { transform:translateY(-1px); box-shadow:0 6px 14px rgba(0,159,232,.3); }
+      .chip:hover:not([aria-pressed="true"]) { border-color:var(--biru); }
+    }
+
+    /* ---------- 4. RESPONSIF ---------- */
+    @media (max-width:1100px) { .grid { grid-template-columns:1fr; } }
+    @media (max-width:900px) {
+      .app { grid-template-columns:1fr; }
+      .sidebar { display:none; }
+      .bar-hp { display:flex; justify-content:space-between; align-items:center; background:var(--biru); color:#fff; padding:14px 20px; }
+      .bar-hp .logo { padding:0; font-size:18px; }
+      .bar-hp button { background:none; border:1px solid rgba(255,255,255,.7); color:#fff; padding:6px 14px; border-radius:3px; font-size:13px; font-weight:600; }
+      .utama { padding:20px 16px 96px; }
+      .menu-bawah { display:grid; grid-template-columns:repeat(6,1fr); position:fixed; left:0; right:0; bottom:0; z-index:10; background:#fff; border-top:1px solid var(--garis); padding:6px 4px max(6px, env(safe-area-inset-bottom)); }
+      .menu-bawah a { display:flex; flex-direction:column; align-items:center; gap:2px; padding:6px 0; font-size:11px; font-weight:600; color:var(--redup); }
+      .menu-bawah a[aria-current="page"] { color:var(--biru); }
+      .atas h1 { font-size:20px; }
+    }
+    @media (max-width:560px) {
+      .ringkasan { grid-template-columns:1fr; gap:10px; }
+      .baris { flex-wrap:wrap; }
+      .baris .tombol { margin-left:54px; }
+    }
+    @media (prefers-reduced-motion:reduce) { * { transition:none !important; transform:none !important; } }
+
+    /* ---------- 5. CETAK ---------- */
+    @media print {
+      .sidebar, .bar-hp, .menu-bawah, .chips, .tombol, .atas .tombol { display:none !important; }
+      .app { display:block; }
+      body { background:#fff; }
+      .utama { padding:0; }
+      .kartu { break-inside:avoid; }
+      .cetak-judul { display:block; font-size:13px; color:var(--redup); margin-bottom:12px; }
+    }
+  </style>
+  <script src="js/config.js"></script>
+  <script src="js/app.js" data-peran="siswa"></script>
+  <script src="js/lms.js"></script>
+</head>
+
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-task" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h14"/></symbol>
+    <symbol id="i-cbt" viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"/></symbol>
+    <symbol id="i-nilai" viewBox="0 0 24 24"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6 .7-4.4 4.1 1.2 6L12 16.5l-5.4 2.9 1.2-6L3.4 9.3l6-.7z"/></symbol>
+  </svg>
+
+  <div class="bar-hp">
+    <a href="dashboard.html" class="logo">Ruang Informatika</a>
+    <button type="button" id="keluarHp">Keluar</button>
+  </div>
+
+  <div class="app">
+    <aside class="sidebar">
+      <a href="dashboard.html" class="logo">Ruang Informatika</a>
+      <nav class="menu" id="menuSamping" aria-label="Menu utama"></nav>
+      <button type="button" class="keluar" id="keluarLaptop"><svg class="ikon"><use href="#i-out"/></svg> Keluar</button>
+    </aside>
+
+    <main class="utama">
+      <div class="atas">
+        <div>
+          <h1>Nilai</h1>
+          <p>Semua nilai tugas, kuis, dan ujianmu di satu tempat.</p>
+        </div>
+        <button type="button" class="tombol putih" id="cetak">Cetak rekap</button>
+      </div>
+      <p class="cetak-judul" id="cetakJudul"></p>
+
+      <section class="ringkasan" aria-label="Ringkasan nilai" id="ringkasan"></section>
+
+      <div class="grid">
+        <div class="kolom">
+          <section class="kartu grafik">
+            <h2>Perkembangan nilai</h2>
+            <div id="grafik"></div>
+          </section>
+
+          <section class="kartu">
+            <h2>Semua nilai</h2>
+            <div class="chips" id="chips"></div>
+            <ul class="daftar" id="daftarNilai"></ul>
+          </section>
+        </div>
+
+        <div class="kolom">
+          <section class="kartu">
+            <h2>Rata-rata per jenis</h2>
+            <div id="perBab"></div>
+            <p class="catatan">Garis vertikal pada batang menandai nilai minimal tuntas (KKM).</p>
+          </section>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <nav class="menu-bawah" id="menuBawah" aria-label="Menu utama"></nav>
+
+  <script>
+    /* ============================================================
+       JAVASCRIPT NILAI
+       1. Menu & keluar    2. Data       3. Hitung
+       4. Ringkasan        5. Grafik     6. Daftar + filter
+       7. Per bab          8. Cetak
+    ============================================================ */
+
+    // ---------- 1. MENU & KELUAR ----------
+    let akun = null;
+    try { akun = JSON.parse(sessionStorage.getItem('akunAktif') || localStorage.getItem('akunAktif')); } catch (e) {}
+    const menu = [
+      { nama: 'Beranda', ikon: 'home',  href: 'dashboard.html' },
+      { nama: 'Materi',  ikon: 'book',  href: 'materi.html' },
+      { nama: 'Tugas',   ikon: 'task',  href: 'tugas.html' },
+      { nama: 'CBT',     ikon: 'cbt',   href: 'cbt.html' },
+      { nama: 'Nilai',   ikon: 'nilai', href: 'nilai.html' },
+      { nama: 'Profil',  ikon: 'user',  href: 'profil.html' }
+    ];
+    const halamanIni = ri.halaman();
+    const htmlMenu = menu.map(function (m) {
+      const aktif = m.href === halamanIni ? ' aria-current="page"' : '';
+      return '<a href="' + m.href + '"' + aktif + '><svg class="ikon"><use href="#i-' + m.ikon + '"/></svg>' + m.nama + '</a>';
+    }).join('');
+    document.getElementById('menuSamping').innerHTML = htmlMenu;
+    document.getElementById('menuBawah').innerHTML = htmlMenu;
+    function keluar() {
+      try { sessionStorage.removeItem('akunAktif'); localStorage.removeItem('akunAktif'); } catch (e) {}
+      window.location.replace('index.html');
+    }
+    document.getElementById('keluarLaptop').addEventListener('click', keluar);
+    document.getElementById('keluarHp').addEventListener('click', keluar);
+    const $ = function (id) { return document.getElementById(id); };
+
+    // ---------- 2. DATA ----------
+    // Nilai tugas (dari guru) dan hasil CBT, diambil dari server lewat ri.lms.nilaiSaya().
+    // Skala 0-100. Tugas dengan nilai maksimal selain 100 dikonversi otomatis.
+    const KKM = 75;   // nilai minimal tuntas (sama dengan halaman CBT)
+    const esc = ri.lms.esc;
+    let semua = [];
+
+    function rata(a) { return a.length ? Math.round(a.reduce(function (t, n) { return t + n.skor; }, 0) / a.length) : 0; }
+    function tanggal(ms, tahun) { return new Date(ms).toLocaleDateString('id-ID', tahun ? { day: 'numeric', month: 'short', year: 'numeric' } : { day: 'numeric', month: 'short' }); }
+
+    // ---------- 4. RINGKASAN ----------
+    function gambarRingkasan() {
+      if (!semua.length) { $('ringkasan').innerHTML = '<div class="kartu stat"><div><b>-</b><span>Belum ada nilai. Nilai muncul setelah tugas dinilai guru atau CBT selesai.</span></div></div>'; return; }
+      const tinggi = semua.reduce(function (m, n) { return n.skor > m.skor ? n : m; }, semua[0]);
+      const tuntas = semua.filter(function (n) { return n.skor >= KKM; }).length;
+      $('ringkasan').innerHTML =
+        '<div class="kartu stat"><span class="stat-ikon"><svg class="ikon"><use href="#i-nilai"/></svg></span><div><b>' + rata(semua) + '</b><span>Rata-rata nilai</span></div></div>' +
+        '<div class="kartu stat"><span class="stat-ikon"><svg class="ikon"><use href="#i-star"/></svg></span><div><b>' + tinggi.skor + '</b><span>Tertinggi: ' + esc(tinggi.judul) + '</span></div></div>' +
+        '<div class="kartu stat"><span class="stat-ikon"><svg class="ikon"><use href="#i-cbt"/></svg></span><div><b>' + tuntas + ' dari ' + semua.length + '</b><span>Nilai tuntas (KKM ' + KKM + ')</span></div></div>';
+    }
+
+    // ---------- 5. GRAFIK (SVG tanpa pustaka) ----------
+    function gambarGrafik() {
+      const d = semua.slice(0, 8).reverse();   // 8 terakhir, lama -> baru
+      if (d.length < 2) { $('grafik').innerHTML = '<p class="kosong">Grafik muncul setelah kamu punya dua nilai.</p>'; return; }
+      const W = 600, H = 230, L = 34, R = 14, T = 26, B = 34;
+      const y = function (v) { return T + (100 - Math.max(50, v)) / 50 * (H - T - B); };
+      const x = function (i) { return L + i * (W - L - R) / (d.length - 1); };
+      let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grafik garis perkembangan ' + d.length + ' nilai terakhir, dari ' + d[0].skor + ' menjadi ' + d[d.length - 1].skor + '">';
+      [50, 75, 100].forEach(function (g) {
+        s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y(g) + '" y2="' + y(g) + '" stroke="' + (g === 75 ? '#1e9e5a' : '#e3ecf6') + '" stroke-width="1.5"' + (g === 75 ? ' stroke-dasharray="5 4"' : '') + '/>' +
+             '<text x="' + (L - 8) + '" y="' + (y(g) + 4) + '" text-anchor="end">' + g + '</text>';
+      });
+      s += '<text x="' + (W - R) + '" y="' + (y(75) - 6) + '" text-anchor="end" style="fill:#1e9e5a;font-weight:700">KKM</text>';
+      s += '<polyline fill="none" stroke="#009fe8" stroke-width="2.5" stroke-linejoin="round" points="' + d.map(function (n, i) { return x(i) + ',' + y(n.skor); }).join(' ') + '"/>';
+      d.forEach(function (n, i) {
+        s += '<circle cx="' + x(i) + '" cy="' + y(n.skor) + '" r="5" fill="' + (n.skor >= KKM ? '#009fe8' : '#d64545') + '" stroke="#fff" stroke-width="2"/>' +
+             '<text class="angka" x="' + x(i) + '" y="' + (y(n.skor) - 11) + '">' + n.skor + '</text>' +
+             '<text x="' + x(i) + '" y="' + (H - 10) + '" text-anchor="middle">' + tanggal(n.tgl) + '</text>';
+      });
+      $('grafik').innerHTML = s + '</svg><p class="catatan">Sumbu nilai dimulai dari 50. Titik merah berarti di bawah KKM.</p>';
+    }
+
+    // ---------- 6. DAFTAR NILAI + FILTER ----------
+    const ikonJenis = { CBT: 'cbt', Ulangan: 'cbt', Tugas: 'file', Kuis: 'list' };
+    let filter = 'Semua';
+    function gambarChips() {
+      const jenis = ['Semua'].concat(semua.map(function (n) { return n.jenis; }).filter(function (j, i, a) { return a.indexOf(j) === i; }));
+      $('chips').innerHTML = jenis.map(function (j) {
+        return '<button type="button" class="chip" data-f="' + j + '" aria-pressed="' + (j === filter) + '">' + j + '</button>';
+      }).join('');
+    }
+    function gambarDaftar() {
+      const tampil = semua.filter(function (n) { return filter === 'Semua' || n.jenis === filter; });
+      $('daftarNilai').innerHTML = tampil.length ? tampil.map(function (n) {
+        const ok = n.skor >= KKM;
+        return '<li class="baris"><span class="ikon-kotak"><svg class="ikon"><use href="#i-' + ikonJenis[n.jenis] + '"/></svg></span>' +
+          '<div class="baris-isi"><b>' + esc(n.judul) + '</b><span>' + n.jenis + ' · ' + tanggal(n.tgl, true) + '</span></div>' +
+          (n.href ? '<a class="tombol putih kecil" href="' + esc(n.href) + '">' + (n.jenis === 'CBT' ? 'Pembahasan' : 'Lihat') + '</a>' : '') +
+          '<div class="sisi"><span class="skor ' + (ok ? 'bagus' : 'rendah') + '">' + n.skor + '</span><span class="label' + (ok ? '' : ' gagal') + '">' + (ok ? 'Tuntas' : 'Belum tuntas') + '</span></div></li>';
+      }).join('') : '<li class="kosong">Belum ada nilai untuk jenis ini.</li>';
+    }
+    $('chips').addEventListener('click', function (e) {
+      const c = e.target.closest('.chip'); if (!c) return;
+      filter = c.dataset.f; gambarChips(); gambarDaftar();
+    });
+
+    // ---------- 7. RATA-RATA PER JENIS ----------
+    function gambarPerBab() {
+      const jenis = semua.map(function (n) { return n.jenis; }).filter(function (j, i, a) { return a.indexOf(j) === i; });
+      $('perBab').innerHTML = jenis.length ? jenis.map(function (j) {
+        const d = semua.filter(function (n) { return n.jenis === j; }), r = rata(d), rendah = r < KKM;
+        return '<div class="bab"><div class="bab-atas"><b>' + j + ' (' + d.length + ' nilai)</b><b>' + r + '</b></div>' +
+          '<div class="jalur"><div class="bar' + (rendah ? ' rendah' : '') + '" role="img" aria-label="Rata-rata ' + r + '"><i style="width:' + r + '%"></i></div></div>' +
+          (rendah ? '<small>Perlu diperkuat <a href="materi.html">Belajar lagi</a></small>' : '') + '</div>';
+      }).join('') : '<p class="kosong">Belum ada nilai.</p>';
+    }
+
+    // ---------- 8. CETAK ----------
+    $('cetak').addEventListener('click', function () { window.print(); });
+    $('cetakJudul').textContent = 'Rekap nilai ' + ((akun && akun.nama) || 'Siswa') + ' · dicetak ' + tanggal(Date.now(), true);
+
+    function gambarSemua() { gambarRingkasan(); gambarGrafik(); gambarChips(); gambarDaftar(); gambarPerBab(); }
+    $('daftarNilai').innerHTML = '<li class="kosong">Memuat nilai...</li>';
+    ri.lms.nilaiSaya().then(function (x) { semua = x; gambarSemua(); })
+      .catch(function (e) { $('daftarNilai').innerHTML = '<li class="kosong">Gagal memuat nilai: ' + esc(e.message) + '</li>'; });
+  </script>
+</body>
+</html>

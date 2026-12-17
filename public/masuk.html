@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<!-- ============================================================
+  TAHAP 2 (REVISI): HALAMAN LOGIN
+  Ukuran di bawah dihitung dari screenshot Quipper
+  (screenshot diambil di layar 150%, jadi 72px -> 48px CSS).
+  Kiri  = panel biru (50% layar), logo di tengah
+  Kanan = formulir selebar 320px, rata atas
+============================================================= -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Masuk | Ruang Informatika</title>
+
+  <!-- FAVICON: ikon kecil di tab browser. Ikon ada di folder img -->
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="theme-color" content="#009fe8">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Alfa+Slab+One&display=swap" rel="stylesheet">
+
+  <style>
+    /* ---------- 1. VARIABEL ---------- */
+    :root {
+      --biru:       #009fe8;   /* panel kiri & tombol Masuk */
+      --biru-tua:   #0086c4;   /* hover tombol Masuk */
+            --teks:       #1b3a5c;   /* teks utama */
+      --placeholder:#9bb2cf;   /* teks petunjuk di kotak isian */
+      --redup:      #7a93ad;   /* teks "ATAU" */
+      --garis:      #c5d6ea;   /* border kotak & garis */
+      --isian:      #f5f7fb;   /* latar kotak isian */
+      --tinggi:     48px;      /* tinggi semua tombol & kotak isian */
+      --radius:     3px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: 'Open Sans', system-ui, sans-serif;
+      color: var(--teks);
+      background: #fff;
+    }
+
+    /* ---------- 2. TATA LETAK 2 KOLOM ---------- */
+    .halaman { display: grid; grid-template-columns: 1fr 1fr; min-height: 100vh; min-height: 100dvh; }
+
+    .panel-kiri {
+      background: var(--biru);
+      position: sticky; top: 0;       /* tetap di tempat walau kanan di-scroll */
+      height: 100vh;
+      display: grid; place-items: center;
+    }
+    .logo {
+      font-family: 'Alfa Slab One', Georgia, serif;
+      color: #fff; font-size: 27px; text-decoration: none; line-height: 1;
+    }
+
+    /* Kolom kanan: form selebar 320px, ditengah secara horizontal, rata atas */
+    .panel-kanan { display: flex; flex-direction: column; align-items: center; padding: 24px 16px 28px; }
+    .formulir { width: 100%; max-width: 320px; }
+    .formulir h1 { font-size: 18px; font-weight: 700; line-height: 25px; margin-bottom: 24px; }
+
+    /* ---------- 3. TOMBOL FACEBOOK & GOOGLE ---------- */
+    .tombol-sosial {
+      position: relative;               /* supaya ikon bisa ditaruh di kiri */
+      width: 100%; height: var(--tinggi);
+      display: flex; align-items: center; justify-content: center;  /* teks di tengah tombol */
+      border-radius: var(--radius);
+      font: 700 14px 'Open Sans', sans-serif;
+      letter-spacing: .02em;
+      cursor: pointer;
+      margin-bottom: 0;
+    }
+    .tombol-sosial svg { position: absolute; left: 16px; width: 24px; height: 24px; }
+    .google { background: #fff; color: #000; border: 1px solid var(--garis); }
+    .google:hover { background: #f5f7fb; }
+
+    /* ---------- 4. GARIS "ATAU" ---------- */
+    .pemisah {
+      display: flex; align-items: center; gap: 14px;
+      margin: 20px 0;
+      color: var(--redup); font-size: 15px;
+    }
+    .pemisah::before, .pemisah::after { content: ""; flex: 1; height: 1px; background: var(--garis); }
+
+    /* ---------- 5. KOTAK ISIAN ---------- */
+    .isian { position: relative; margin-bottom: 16px; }
+    .isian input[type="text"], .isian input[type="password"] {
+      width: 100%; height: var(--tinggi);
+      padding: 0 48px 0 16px;
+      font: 400 16px 'Open Sans', sans-serif;
+      color: var(--teks);
+      background: var(--isian);
+      border: 1px solid var(--garis);
+      border-radius: var(--radius);
+    }
+    .isian input::placeholder { color: var(--placeholder); }
+    .isian input:focus { outline: none; border-color: var(--biru); background: #fff; box-shadow: 0 0 0 2px rgba(0,159,232,.2); }
+
+    .mata {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; padding: 6px; line-height: 0;
+    }
+    .mata svg { width: 24px; height: 24px; stroke: #8fb0d3; fill: none; stroke-width: 1.6; }
+
+    .lupa { display: inline-block; color: var(--biru); text-decoration: none; font-size: 15px; margin: -4px 0 28px; }
+    .lupa:hover { text-decoration: underline; }
+
+    /* ---------- 6. CHECKBOX ---------- */
+    .tetap { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 16px; cursor: pointer; }
+    .tetap input {
+      appearance: none; -webkit-appearance: none; flex-shrink: 0;
+      width: 24px; height: 24px; margin-top: 3px;
+      border: 1px solid #a7bfdb; border-radius: 4px; background: #fff; cursor: pointer;
+    }
+    .tetap input:checked {
+      background: var(--biru) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/75% no-repeat;
+      border-color: var(--biru);
+    }
+    .tetap strong { display: block; font-weight: 400; font-size: 15px; line-height: 22px; }
+    .tetap small  { display: block; font-size: 11px; line-height: 15px; }
+
+    /* ---------- 7. TOMBOL MASUK ---------- */
+    .tombol-masuk {
+      width: 100%; height: var(--tinggi);
+      background: var(--biru); color: #fff;
+      border: none; border-radius: var(--radius);
+      font: 700 14px 'Open Sans', sans-serif; letter-spacing: .02em;
+      box-shadow: 0 2px 4px rgba(0,0,0,.18);
+      cursor: pointer;
+    }
+    .tombol-masuk:hover { background: var(--biru-tua); }
+
+    .galat { display: none; background: #fdecec; color: #b3261e; border-radius: var(--radius); padding: 10px 12px; margin-bottom: 14px; font-size: 13px; }
+    .galat.tampil { display: block; }
+
+    .bantuan { text-align: center; font-size: 13px; line-height: 20px; margin-top: 20px; }
+
+    :focus-visible { outline: 3px solid #ffb84d; outline-offset: 2px; }
+    .peran { display: grid; grid-template-columns: 1fr 1fr; background: var(--isian); border: 1px solid var(--garis); border-radius: var(--radius); padding: 3px; margin-bottom: 22px; }
+    .peran a { text-align: center; padding: 10px; font-size: 14px; font-weight: 700; color: var(--redup); border-radius: 2px; text-decoration: none; transition: background .18s, color .18s; }
+    .peran a[aria-current="page"] { background: var(--biru); color: #fff; }
+    .kiri-isi { text-align: center; padding: 0 24px; }
+    .tag { color: rgba(255,255,255,.92); margin-top: 14px; font-size: 15px; }
+    .mode-google .isian, .mode-google .lupa, .mode-google .tetap, .mode-google .tombol-masuk, .mode-google .pemisah, .mode-google .demo { display: none; }
+    .mode-google .tombol-sosial { margin-bottom: 4px; }
+    .demo { font-size: 12px; color: var(--redup); text-align: center; margin-top: 10px; line-height: 17px; }
+    @media (max-width: 768px) { .tag { display: none; } }
+
+    /* ---------- 8. RESPONSIF ---------- */
+    /* Tablet & HP (<= 768px): panel biru jadi spanduk di atas, form 1 kolom */
+    @media (max-width: 768px) {
+      .halaman { grid-template-columns: 1fr; }
+      .panel-kiri { position: static; height: 88px; }
+      .logo { font-size: 24px; }
+      .panel-kanan { padding: 28px 20px 40px; }
+      .formulir { max-width: 400px; }   /* sedikit lebih lebar di HP */
+    }
+    /* Layar pendek (HP posisi mendatar): spanduk dibuat lebih kecil */
+    @media (max-width: 900px) and (max-height: 500px) {
+      .panel-kiri { height: 56px; }
+      .logo { font-size: 20px; }
+      .panel-kanan { padding-top: 16px; }
+    }
+    /* Tombol Masuk sedikit memberi ruang untuk "notch" iPhone */
+    @supports (padding: max(0px)) {
+      .panel-kanan { padding-bottom: max(40px, env(safe-area-inset-bottom)); }
+    }
+    /* HP kecil: kotak isian 16px agar iPhone tidak zoom otomatis (sudah 16px) */
+    @media (max-width: 360px) {
+      .panel-kanan { padding-inline: 14px; }
+    }
+
+    /* ============================================================
+       9. EFEK HOVER & KLIK
+    ============================================================ */
+    .tombol-masuk, .tombol-sosial, .isian input, .mata svg, .tetap input, .lupa {
+      transition: transform .18s ease, box-shadow .18s ease, background .18s, border-color .18s, stroke .18s;
+    }
+
+    @media (hover: hover) {
+      /* Tombol Masuk: naik tipis + cahaya biru */
+      .tombol-masuk:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(0,159,232,.4); }
+
+      /* Tombol Google: bingkai jadi biru */
+      .google:hover { border-color: var(--biru); background: #fff; box-shadow: 0 4px 12px rgba(0,159,232,.18); transform: translateY(-1px); }
+
+      /* Kotak isian: bingkai biru muda saat kursor di atasnya */
+      .isian input:hover:not(:focus) { border-color: #8fc9ec; background: #fff; }
+
+      /* Ikon mata & checkbox */
+      .mata:hover svg { stroke: var(--biru); }
+      .tetap:hover input:not(:checked) { border-color: var(--biru); }
+    }
+
+    /* Saat diklik: tombol terasa "tertekan" */
+    .tombol-masuk:active, .tombol-sosial:active { transform: translateY(0) scale(.98); box-shadow: none; }
+
+    /* Pesan galat muncul dengan geser halus */
+    .galat.tampil { animation: muncul .25s ease; }
+    @keyframes muncul { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; transform: none !important; }
+    }
+
+    /* ============================================================
+       10. FOOTER: PILIH BAHASA & TAUTAN
+    ============================================================ */
+    .footer-login {
+      margin-top: auto;               /* Dorong footer ke dasar kolom kanan */
+      padding-top: 40px;
+      display: flex; flex-wrap: wrap;  /* Boleh turun baris di layar sempit */
+      justify-content: center; align-items: center;
+      gap: 8px 22px;
+      font-size: 14px; color: #7a93b8;
+    }
+    .footer-login a { color: inherit; text-decoration: none; }
+    .footer-login a:hover { color: var(--biru); text-decoration: underline; }
+
+    .pilih-bahasa select {
+      appearance: none; -webkit-appearance: none;   /* Buang panah bawaan browser */
+      border: none; cursor: pointer;
+      font: inherit; color: inherit;
+      padding: 6px 20px 6px 0;                      /* Ruang di kanan untuk panah buatan */
+      background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M0 0h10L5 6z' fill='%237a93b8'/%3E%3C/svg%3E") right center / 10px 6px no-repeat;
+    }
+    .pilih-bahasa select option { color: var(--teks); }   /* Daftar pilihan tetap terbaca */
+    .pilih-bahasa select:hover { color: var(--biru); }
+  </style>
+</head>
+
+<body>
+  <div class="halaman">
+
+    <!-- ============ KOLOM KIRI ============ -->
+    <div class="panel-kiri">
+      <div class="kiri-isi">
+        <a href="index.html" class="logo">Ruang Informatika</a>
+        <p class="tag" id="tagPeran" data-i18n="tagSiswa">Ruang belajar untuk siswa</p>
+      </div>
+    </div>
+
+    <!-- ============ KOLOM KANAN ============ -->
+    <div class="panel-kanan">
+      <form class="formulir" id="formMasuk" novalidate>
+        <div class="peran" aria-label="Pilih peran"><a href="?peran=siswa" id="tabSiswa" data-i18n="tabSiswa">Siswa</a><a href="?peran=guru" id="tabGuru" data-i18n="tabGuru">Guru</a></div>
+        <h1 id="judulForm" data-i18n="judul">Masuk</h1>
+
+
+        
+
+        <div class="galat" id="galat" role="alert"></div>
+
+        <div class="isian">
+          <input type="text" id="pengguna" placeholder="Nama Pengguna atau email" data-i18n-placeholder="phPengguna" autocomplete="username">
+        </div>
+
+        <div class="isian">
+          <input type="password" id="sandi" placeholder="Kata Sandi" data-i18n-placeholder="phSandi" autocomplete="current-password">
+          <button type="button" class="mata" id="tombolMata" aria-label="Tampilkan kata sandi">
+            <svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+        </div>
+
+        <a href="#" class="lupa" id="lupa" data-i18n="lupa">Lupa kata sandi?</a>
+
+        <label class="tetap">
+          <input type="checkbox" id="tetapMasuk">
+          <span>
+            <strong data-i18n="tetap">Biarkan saya tetap masuk</strong>
+            <small data-i18n="tetapKet">Jangan centang kotak ini jika komputer atau perangkat kamu juga digunakan oleh orang lain</small>
+          </span>
+        </label>
+
+        <button type="submit" class="tombol-masuk" data-i18n="tombolMasuk">Masuk</button>
+
+        <div class="pemisah" data-i18n="atau">ATAU</div>
+
+        <button type="button" class="tombol-sosial google" id="tombolGoogle">
+          <svg viewBox="0 0 48 48">
+            <path fill="#EA4335" d="M24 9.500c3.500 0 6.600 1.200 9.100 3.600l6.800-6.800C35.800 2.400 30.300 0 24 0 14.600 0 6.500 5.400 2.600 13.200l7.900 6.100C12.400 13.600 17.700 9.500 24 9.500z"/>
+            <path fill="#4285F4" d="M46.500 24.500c0-1.600-.1-3.100-.4-4.500H24v9h12.700c-.6 3-2.300 5.500-4.800 7.200l7.600 5.900c4.400-4.100 7-10.100 7-17.600z"/>
+            <path fill="#FBBC05" d="M10.500 28.700c-.5-1.400-.8-3-.8-4.700s.3-3.200.8-4.700l-7.900-6.100C.9 16.400 0 20.100 0 24s.9 7.600 2.600 10.800z"/>
+            <path fill="#34A853" d="M24 48c6.500 0 11.900-2.100 15.900-5.800l-7.600-5.900c-2.100 1.400-4.900 2.300-8.300 2.300-6.300 0-11.600-4.100-13.500-9.800l-7.900 6.100C6.500 42.600 14.600 48 24 48z"/>
+          </svg>
+          <span data-i18n="google">Masuk dengan Google</span>
+        </button>
+        <p class="demo" data-i18n="demo">Pratinjau: tombol Google masuk ke akun contoh. Login Google asli dipasang saat server siap.</p>
+
+        <p class="bantuan" data-i18n="bantuan">Akun dibuat oleh admin sekolah. Belum bisa masuk? Pastikan memakai email yang didaftarkan, atau hubungi admin sekolah.</p>
+      </form>
+
+      <!-- ===== FOOTER: pilih bahasa + tautan ===== -->
+      <footer class="footer-login">
+        <label class="pilih-bahasa">
+          <select id="pilihBahasa" aria-label="Pilih bahasa" data-i18n-aria="labelBahasa">
+            <option value="id">Bahasa Indonesia</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <a href="syarat.html" data-i18n="syarat">Syarat &amp; Ketentuan</a>
+        <a href="privasi.html" data-i18n="privasi">Kebijakan Privasi</a>
+        <a href="kontak.html" data-i18n="kontak">Hubungi Kami</a>
+        <a href="?peran=admin" data-i18n="masukAdmin">Masuk admin</a>
+      </footer>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    /* ============================================================
+       JAVASCRIPT LOGIN (sama seperti sebelumnya)
+       1. Ikon mata   2. Cek akun   3. Arahkan sesuai peran
+    ============================================================ */
+
+    // Akun contoh (HANYA UNTUK BELAJAR, nanti diganti database)
+    const daftarAkun = [
+      { pengguna: 'siswa01', sandi: 'siswa123', peran: 'siswa', nama: 'Budi Santoso' },
+      { pengguna: 'guru01',  sandi: 'guru123',  peran: 'guru',  nama: 'Bu Rina' },
+      { pengguna: 'admin01', sandi: 'admin123', peran: 'admin', nama: 'Admin Sekolah' }
+    ];
+
+    const form       = document.getElementById('formMasuk');
+    const inPengguna = document.getElementById('pengguna');
+    const inSandi    = document.getElementById('sandi');
+    const tombolMata = document.getElementById('tombolMata');
+    const kotakGalat = document.getElementById('galat');
+    const tetapMasuk = document.getElementById('tetapMasuk');
+
+    // Peran dari alamat (?peran=guru atau ?peran=siswa). Bawaan: siswa.
+    // Setelah kembali dari Google, alamat tidak lagi memuat ?peran=, jadi dibaca dari sessionStorage.
+    let peranSimpan = null; try { peranSimpan = sessionStorage.getItem('ri_peran'); } catch (e) {}
+    const peranUrl = new URLSearchParams(location.search).get('peran') || peranSimpan;
+    const peran  = ['guru', 'admin'].indexOf(peranUrl) >= 0 ? peranUrl : 'siswa';
+    const K      = peran === 'guru' ? 'Guru' : peran === 'admin' ? 'Admin' : 'Siswa';
+    const tujuan = { siswa: 'dashboard.html', guru: 'guru-dashboard.html', admin: 'admin.html' };
+    const tabAktif = document.getElementById('tab' + K);
+    if (tabAktif) { tabAktif.setAttribute('aria-current', 'page'); }
+    document.getElementById('judulForm').dataset.i18n = 'judul' + K;
+    document.getElementById('tagPeran').dataset.i18n = 'tag' + K;
+    inPengguna.dataset.i18nPlaceholder = 'ph' + K;
+
+    // ============================================================
+    // KAMUS TERJEMAHAN
+    // Setiap bahasa punya daftar "kunci: teks". Elemen HTML yang punya
+    // data-i18n="kunci" akan diisi teks sesuai bahasa yang dipilih.
+    // Mau menambah bahasa? Salin satu blok, ganti kode & teksnya,
+    // lalu tambah <option> di menu bahasa pada HTML.
+    // ============================================================
+    const kamus = {
+      id: {
+        judulTab: 'Masuk | Ruang Informatika', judul: 'Masuk', judulAdmin: 'Masuk sebagai Admin', tagAdmin: 'Ruang kelola untuk admin sekolah', phAdmin: 'Email admin', masukAdmin: 'Masuk admin', galatBelumTerdaftar: 'Email Google ini belum didaftarkan oleh admin sekolah, atau akunnya dinonaktifkan. Hubungi admin sekolah.', galatKoneksi: 'Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.', galatKonfigurasi: 'Login Google belum diatur di server (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET). Hubungi admin.', galatState: 'Sesi login kedaluwarsa atau dibuka di tab lain. Silakan coba masuk lagi.', galatLoginGoogle: 'Login Google gagal. Pesan dari server:', galatDetailEmail: 'Periksa: email yang dipilih di jendela Google harus sama persis dengan yang didaftarkan.', judulSiswa: 'Masuk sebagai Siswa', judulGuru: 'Masuk sebagai Guru', tabSiswa: 'Siswa', tabGuru: 'Guru', tagSiswa: 'Ruang belajar untuk siswa', tagGuru: 'Ruang mengajar untuk guru', phSiswa: 'NIS atau email sekolah', phGuru: 'NIP atau email sekolah', galatPeran: 'Akun ini terdaftar pada peran lain. Pilih tab Siswa atau Guru yang sesuai.', demo: 'Pratinjau: tombol Google masuk ke akun contoh. Login Google asli dipasang saat server siap.',
+        phPengguna: 'Nama Pengguna atau email', phSandi: 'Kata Sandi',
+        lupa: 'Lupa kata sandi?', tetap: 'Biarkan saya tetap masuk',
+        tetapKet: 'Jangan centang kotak ini jika komputer atau perangkat kamu juga digunakan oleh orang lain',
+        tombolMasuk: 'Masuk', atau: 'ATAU', google: 'Masuk dengan Google',
+        bantuan: 'Akun dibuat oleh admin sekolah. Belum bisa masuk? Pastikan memakai email yang didaftarkan, atau hubungi admin sekolah.',
+        syarat: 'Syarat & Ketentuan', privasi: 'Kebijakan Privasi', kontak: 'Hubungi Kami',
+        labelBahasa: 'Pilih bahasa', tampilkan: 'Tampilkan kata sandi', sembunyi: 'Sembunyikan kata sandi',
+        galatKosong: 'Isi nama pengguna dan kata sandi terlebih dahulu.',
+        galatSalah: 'Nama pengguna atau kata sandi salah. Coba lagi.',
+        galatGoogle: 'Login dengan Google belum diaktifkan. Gunakan nama pengguna dan kata sandi dulu.',
+        alertLupa: 'Hubungi guru informatika atau admin sekolah untuk mengatur ulang kata sandi.'
+      },
+      en: {
+        judulTab: 'Log in | Ruang Informatika', judul: 'Log in', judulAdmin: 'Log in as Admin', tagAdmin: 'Management space for school admins', phAdmin: 'Admin email', masukAdmin: 'Admin login', galatBelumTerdaftar: 'This Google email is not registered by the school admin, or the account is deactivated. Please contact your school admin.', galatKoneksi: 'Cannot reach the server. Check your internet connection and try again.', galatKonfigurasi: 'Google login is not configured on the server. Contact the admin.', galatState: 'The login session expired or was opened in another tab. Please try again.', galatLoginGoogle: 'Google login failed. Server message:', galatDetailEmail: 'Check that the email chosen in the Google window exactly matches the registered one.', judulSiswa: 'Log in as Student', judulGuru: 'Log in as Teacher', tabSiswa: 'Student', tabGuru: 'Teacher', tagSiswa: 'Learning space for students', tagGuru: 'Teaching space for teachers', phSiswa: 'Student ID or school email', phGuru: 'Teacher ID or school email', galatPeran: 'This account is registered under another role. Pick the matching Student or Teacher tab.', demo: 'Preview: the Google button signs in to a sample account. Real Google login is added when the server is ready.',
+        phPengguna: 'Username or email', phSandi: 'Password',
+        lupa: 'Forgot password?', tetap: 'Keep me signed in',
+        tetapKet: 'Do not check this box if your computer or device is also used by other people',
+        tombolMasuk: 'Log in', atau: 'OR', google: 'Continue with Google',
+        bantuan: "Accounts are created by your school admin. Can't sign in? Use the registered email, or contact your school admin.",
+        syarat: 'Terms & Conditions', privasi: 'Privacy Policy', kontak: 'Contact Us',
+        labelBahasa: 'Choose language', tampilkan: 'Show password', sembunyi: 'Hide password',
+        galatKosong: 'Please enter your username and password first.',
+        galatSalah: 'Incorrect username or password. Please try again.',
+        galatGoogle: 'Google login is not enabled yet. Please use your username and password for now.',
+        alertLupa: 'Please contact your informatics teacher or school admin to reset your password.'
+      }
+    };
+
+    const pilihBahasa = document.getElementById('pilihBahasa'); // Menu pilih bahasa di footer
+    let bahasa = 'id';                                          // Bahasa aktif (bawaan: Indonesia)
+    try { bahasa = localStorage.getItem('bahasa') || 'id'; } catch (e) {}  // Ingat pilihan terakhir
+
+    // t('kunci') = ambil teks sesuai bahasa aktif
+    function t(kunci) { return kamus[bahasa][kunci]; }
+
+    // Terapkan bahasa ke seluruh halaman
+    function terapkanBahasa(kode) {
+      if (!kamus[kode]) kode = 'id';           // Kode tidak dikenal -> pakai Indonesia
+      bahasa = kode;
+      document.documentElement.lang = kode;    // Ubah atribut lang di <html>
+      document.title = t('judulTab');          // Ubah judul tab browser
+
+      document.querySelectorAll('[data-i18n]').forEach(function (el) {           // Ganti isi teks
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(function (el) { // Ganti placeholder
+        el.placeholder = t(el.dataset.i18nPlaceholder);
+      });
+      document.querySelectorAll('[data-i18n-aria]').forEach(function (el) {      // Ganti label aksesibilitas
+        el.setAttribute('aria-label', t(el.dataset.i18nAria));
+      });
+      tombolMata.setAttribute('aria-label', inSandi.type === 'password' ? t('tampilkan') : t('sembunyi'));
+
+      kotakGalat.classList.remove('tampil');   // Sembunyikan pesan salah lama (bahasanya sudah beda)
+      pilihBahasa.value = kode;                // Samakan tampilan menu
+      try { localStorage.setItem('bahasa', kode); } catch (e) {}  // Simpan pilihan
+    }
+
+    // Saat menu bahasa diganti -> terapkan
+    pilihBahasa.addEventListener('change', function () { terapkanBahasa(pilihBahasa.value); });
+
+    // Ikon mata: ubah tipe isian password <-> text
+    tombolMata.addEventListener('click', function () {
+      const tersembunyi = inSandi.type === 'password';
+      inSandi.type = tersembunyi ? 'text' : 'password';
+      tombolMata.setAttribute('aria-label', tersembunyi ? t('sembunyi') : t('tampilkan'));
+    });
+
+    function tampilkanGalat(pesan) {
+      kotakGalat.textContent = pesan;
+      kotakGalat.classList.add('tampil');
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const pengguna = inPengguna.value.trim();
+      const sandi    = inSandi.value;
+
+      if (pengguna === '' || sandi === '') {
+        tampilkanGalat(t('galatKosong'));
+        return;
+      }
+
+      const akun = daftarAkun.find(function (a) {
+        return a.pengguna === pengguna && a.sandi === sandi;
+      });
+      if (!akun) {
+        tampilkanGalat(t('galatSalah'));
+        return;
+      }
+
+      if (akun.peran !== peran) { tampilkanGalat(t('galatPeran')); return; }
+      const penyimpanan = tetapMasuk.checked ? localStorage : sessionStorage;
+      penyimpanan.setItem('akunAktif', JSON.stringify({ nama: akun.nama, peran: akun.peran }));
+      window.location.href = tujuan[akun.peran];
+    });
+
+    // ---- Tombol Google ----
+    // Situs di internet: login Google asli, hanya email yang didaftarkan admin.
+    // Dibuka dari file (mode demo): masuk ke akun contoh sesuai tab.
+    document.getElementById('tombolGoogle').addEventListener('click', async function () {
+      if (ri.siap) {
+        try { await ri.masukGoogle(peran); } catch (err) { tampilkanGalat(err.message || t('galatKoneksi')); }
+        return;
+      }
+      const akun = daftarAkun.find(function (a) { return a.peran === peran; });   // akun contoh (pratinjau)
+      sessionStorage.setItem('akunAktif', JSON.stringify({ nama: akun.nama, peran: akun.peran }));
+      window.location.href = tujuan[peran];
+    });
+
+    document.getElementById('lupa').addEventListener('click', function (e) {
+      e.preventDefault();
+      alert(t('alertLupa'));
+    });
+
+    terapkanBahasa(bahasa);   // Jalankan sekali saat halaman dibuka
+
+    // ---- Setelah kembali dari Google (situs di internet) ----
+    // Server mengembalikan ke halaman ini dengan ?galat=... bila login ditolak,
+    // atau tanpa galat bila berhasil (lalu langsung diteruskan ke dashboard).
+    if (ri.siap) {
+      document.body.classList.add('mode-google');
+      (async function () {
+        const qs = new URLSearchParams(location.search), g = qs.get('galat');
+        if (g) {
+          const em = qs.get('email') || '';
+          const pesan = {
+            belum_terdaftar: t('galatBelumTerdaftar') + (em ? ' (' + em + ') ' : ' ') + t('galatDetailEmail'),
+            peran: t('galatPeran') + (em ? ' (' + em + ' terdaftar sebagai ' + (qs.get('punya') || '?') + ')' : ''),
+            konfigurasi: t('galatKonfigurasi'),
+            state: t('galatState')
+          }[g] || (t('galatLoginGoogle') + ' ' + (qs.get('pesan') || g));
+          tampilkanGalat(pesan);
+          history.replaceState(null, '', location.pathname + '?peran=' + peran);
+          return;
+        }
+        try {
+          const a = await ri.akunSaya();
+          if (a && a.peran === peran) { ri.simpanSesiLokal(a); window.location.replace(tujuan[a.peran]); }
+        } catch (err) { tampilkanGalat(t('galatKoneksi') + ' (' + (err && err.message || err) + ')'); }
+      })();
+    }
+  </script>
+</body>
+</html>

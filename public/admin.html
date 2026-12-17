@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<!-- DASHBOARD GURU: memakai kerangka yang sama dengan dashboard siswa. Data di JavaScript masih DATA CONTOH. -->
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Admin | Ruang Informatika</title>
+
+  <!-- FAVICON: ikon kecil di tab browser. Ikon ada di folder img -->
+  <link rel="icon" type="image/svg+xml" href="img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png">
+  <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+  <meta name="theme-color" content="#009fe8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=Alfa+Slab+One&display=swap" rel="stylesheet">
+
+  <style>
+    /* ---------- 1. VARIABEL (sama dengan halaman login) ---------- */
+    :root {
+      --biru:      #009fe8;   /* biru utama */
+      --biru-tua:  #0086c4;   /* biru saat hover */
+      --biru-muda: #e6f5fd;   /* latar ikon & label */
+      --teks:      #1b3a5c;   /* teks utama */
+      --redup:     #7a93ad;   /* teks pendukung */
+      --garis:     #c5d6ea;   /* garis tepi */
+      --latar:     #f5f7fb;   /* latar halaman */
+      --hijau:     #1e9e5a;   /* nilai bagus / status buka */
+      --radius:    6px;       /* sudut kartu */
+      --lebar-menu: 240px;    /* lebar sidebar */
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body { font-family: 'Open Sans', system-ui, sans-serif; color: var(--teks); background: var(--latar); }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; }
+    :focus-visible { outline: 3px solid #ffb84d; outline-offset: 2px; }
+    .ikon { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+
+    /* ---------- 2. KERANGKA: 2 KOLOM (sidebar + isi) ---------- */
+    .app { display: grid; grid-template-columns: var(--lebar-menu) 1fr; min-height: 100vh; }
+
+    /* Sidebar (laptop) */
+    .sidebar {
+      position: sticky; top: 0; height: 100vh;
+      background: var(--biru); color: #fff;
+      display: flex; flex-direction: column; padding: 24px 16px;
+    }
+    .logo { font-family: 'Alfa Slab One', Georgia, serif; font-size: 20px; line-height: 1.2; padding: 0 10px 28px; display: block; }
+    .menu { display: flex; flex-direction: column; gap: 4px; }
+    .menu a {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border-radius: 4px;
+      font-size: 14px; font-weight: 600; color: rgba(255,255,255,.92);
+      transition: background .18s, transform .18s;
+    }
+    .menu a[aria-current="page"] { background: #fff; color: var(--biru); }   /* menu aktif */
+    .keluar {
+      margin-top: auto; display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border: none; background: none; color: #fff;
+      font-size: 14px; font-weight: 600; border-radius: 4px; text-align: left;
+    }
+
+    /* Bar atas biru (hanya HP) & menu bawah (hanya HP) */
+    .bar-hp { display: none; }
+    .menu-bawah { display: none; }
+
+    /* ---------- 3. ISI UTAMA ---------- */
+    .utama { padding: 32px 36px 48px; min-width: 0; }
+    .sapaan { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+    .sapaan h1 { font-size: 24px; line-height: 1.3; }
+    .sapaan p  { color: var(--redup); font-size: 14px; margin-top: 2px; }
+    .profil { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; text-align: right; }
+    .profil small { display: block; color: var(--redup); font-weight: 400; }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--biru); color: #fff; display: grid; place-items: center; font-weight: 700; }
+
+    .kartu { background: #fff; border: 1px solid var(--garis); border-radius: var(--radius); padding: 20px; }
+    .kartu h2 { font-size: 16px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: baseline; }
+    .kartu h2 a { font-size: 13px; font-weight: 600; color: var(--biru); }
+    .kartu h2 a:hover { text-decoration: underline; }
+
+    /* Ringkasan 3 angka */
+    .ringkasan { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 16px; }
+    .stat { display: flex; align-items: center; gap: 14px; }
+    .stat-ikon { width: 46px; height: 46px; border-radius: 10px; background: var(--biru-muda); color: var(--biru); display: grid; place-items: center; }
+    .stat b { display: block; font-size: 22px; line-height: 1.2; }
+    .stat span { font-size: 13px; color: var(--redup); }
+
+    /* Tata letak dua kolom isi */
+    .grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; align-items: start; }
+    .kolom { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+
+    /* Kartu "Lanjutkan belajar" (biru) */
+    .lanjut { background: var(--biru); border-color: var(--biru); color: #fff; }
+    .lanjut small { opacity: .85; font-size: 13px; }
+    .lanjut h2 { margin: 4px 0 2px; font-size: 18px; display: block; }
+    .lanjut p { opacity: .9; font-size: 14px; margin-bottom: 16px; }
+    .lanjut .bar { background: rgba(255,255,255,.3); }
+    .lanjut .bar i { background: #fff; }
+    .tombol-putih { display: inline-block; margin-top: 16px; background: #fff; color: var(--biru); font-weight: 700; font-size: 14px; padding: 12px 22px; border-radius: 3px; transition: transform .18s, box-shadow .18s; }
+
+    /* Progress bar */
+    .bar { height: 8px; border-radius: 99px; background: #e3ecf6; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: var(--biru); border-radius: 99px; }
+
+    /* Daftar (ujian, materi, nilai, pengumuman) */
+    .daftar { list-style: none; display: flex; flex-direction: column; }
+    .baris { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-top: 1px solid #e8eff7; }
+    .baris:first-child { border-top: none; padding-top: 0; }
+    .baris:last-child { padding-bottom: 0; }
+    .baris-isi { flex: 1; min-width: 0; }
+    .baris-isi b { display: block; font-size: 14px; }
+    .baris-isi span { font-size: 13px; color: var(--redup); }
+    .ikon-kotak { width: 40px; height: 40px; border-radius: 8px; background: var(--biru-muda); color: var(--biru); display: grid; place-items: center; flex-shrink: 0; }
+
+    .tombol { display: inline-block; padding: 9px 18px; border-radius: 3px; font-size: 13px; font-weight: 700; border: none; background: var(--biru); color: #fff; white-space: nowrap; transition: background .18s, transform .18s, box-shadow .18s; }
+    .tombol:hover { background: var(--biru-tua); }
+    .tombol.mati { background: #e3ecf6; color: var(--redup); cursor: not-allowed; }
+    .skor { font-weight: 700; font-size: 18px; }
+    .skor.bagus { color: var(--hijau); }
+    .label { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; background: var(--biru-muda); color: var(--biru-tua); }
+
+    /* Efek hover (hanya perangkat bermouse) */
+    @media (hover: hover) {
+      .menu a:not([aria-current]):hover { background: rgba(255,255,255,.16); }
+      .keluar:hover { background: rgba(255,255,255,.16); }
+      .kartu { transition: box-shadow .2s, transform .2s; }
+      .kartu:hover { box-shadow: 0 8px 22px rgba(0,159,232,.14); transform: translateY(-2px); }
+      .tombol:not(.mati):hover, .tombol-putih:hover { transform: translateY(-1px); box-shadow: 0 6px 14px rgba(0,159,232,.35); }
+    }
+    .tombol:active, .tombol-putih:active { transform: scale(.97); }
+    .info-guru { display: none; background: #fff7e0; border: 1px solid #f1d98a; padding: 12px 16px; border-radius: var(--radius); margin-bottom: 16px; font-size: 14px; }
+
+    /* ---------- 4. RESPONSIF ---------- */
+    @media (max-width: 1100px) { .grid { grid-template-columns: 1fr; } }
+
+    @media (max-width: 900px) {          /* Tablet & HP */
+      .app { grid-template-columns: 1fr; }
+      .sidebar { display: none; }        /* sidebar diganti menu bawah */
+      .bar-hp {                           /* bar biru di atas */
+        display: flex; justify-content: space-between; align-items: center;
+        background: var(--biru); color: #fff; padding: 14px 20px;
+      }
+      .bar-hp .logo { padding: 0; font-size: 18px; }
+      .bar-hp button { background: none; border: 1px solid rgba(255,255,255,.7); color: #fff; padding: 6px 14px; border-radius: 3px; font-size: 13px; font-weight: 600; }
+      .utama { padding: 20px 16px 96px; }   /* ruang bawah agar tidak tertutup menu */
+      .menu-bawah {
+        display: grid; grid-template-columns: repeat(5, 1fr);
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+        background: #fff; border-top: 1px solid var(--garis);
+        padding: 6px 4px max(6px, env(safe-area-inset-bottom));
+      }
+      .menu-bawah a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; font-size: 11px; font-weight: 600; color: var(--redup); border-radius: 6px; }
+      .menu-bawah a[aria-current="page"] { color: var(--biru); }
+      .sapaan h1 { font-size: 20px; }
+      .profil div { display: none; }     /* sembunyikan nama, sisakan avatar */
+    }
+    @media (max-width: 560px) {
+      .ringkasan { grid-template-columns: 1fr; gap: 10px; }
+      .stat { gap: 12px; }
+      /* Tombol tetap di sisi kanan (tidak turun ke bawah); teks yang panjang yang membungkus */
+      .baris { gap: 12px; }
+      .ikon-kotak { width: 36px; height: 36px; }
+      .baris .tombol { padding: 8px 14px; flex-shrink: 0; }
+      .baris .tombol.mati { padding: 8px 10px; font-size: 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; transform: none !important; } }
+
+    /* ---------- TAMBAHAN KHUSUS GURU ---------- */
+    .ringkasan.r4 { grid-template-columns: repeat(4, 1fr); }
+    .menu a.segera, .menu-bawah a.segera { opacity: .62; cursor: default; }
+    .menu a small { margin-left: auto; font-size: 10px; font-weight: 700; background: rgba(255,255,255,.22); padding: 1px 8px; border-radius: 99px; }
+    .menu-bawah small { display: none; }
+    .aksi-cepat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .aksi { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 14px 6px; border: 1px dashed var(--garis); border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--redup); }
+    .aksi .stat-ikon { width: 40px; height: 40px; }
+    .skor.rendah { color: #c0392b; }
+    @media (max-width: 1100px) { .ringkasan.r4 { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 900px)  { .menu-bawah { display: flex; overflow-x: auto; } .menu-bawah a { flex: 0 0 78px; } }
+    @media (max-width: 560px)  { .ringkasan.r4 { grid-template-columns: 1fr; } .aksi-cepat { grid-template-columns: repeat(2, 1fr); } }
+
+    /* ---------- HALAMAN KELOLA GURU ---------- */
+    .judul-halaman h1 { font-size: 24px; } .judul-halaman p { color: var(--redup); font-size: 14px; margin: 2px 0 20px; }
+    .alat { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip { border: 1px solid var(--garis); background: #fff; color: var(--redup); padding: 8px 14px; border-radius: 99px; font-size: 13px; font-weight: 600; }
+    .chip[aria-pressed="true"] { background: var(--biru); border-color: var(--biru); color: #fff; }
+    .tombol.putih { background: #fff; color: var(--biru); border: 1.5px solid var(--biru); } .tombol.putih:hover { background: var(--biru-muda); }
+    .tombol.bahaya { background: #fff; color: #c0392b; border: 1.5px solid #c0392b; } .tombol.bahaya:hover { background: #fdecec; }
+    .tombol.kecil { padding: 6px 12px; }
+    .label.draf { background: #eef2f7; color: var(--redup); } .label.hijau { background: #e3f6ec; color: var(--hijau); } .label.kuning { background: #fff3d6; color: #8a5a00; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+    .item { display: flex; flex-direction: column; gap: 8px; } .item h3 { font-size: 16px; line-height: 1.4; } .item p { font-size: 13px; color: var(--redup); }
+    .aksi-baris { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+    .f { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; } .f .p { grid-column: 1 / -1; }
+    .utama label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .utama input, .utama select, .utama textarea { width: 100%; font: inherit; font-size: 14px; color: var(--teks); background: var(--latar); border: 1px solid var(--garis); border-radius: 3px; padding: 10px 12px; }
+    .utama textarea { min-height: 76px; resize: vertical; }
+    .utama input:focus, .utama select:focus, .utama textarea:focus { outline: none; border-color: var(--biru); background: #fff; box-shadow: 0 0 0 2px rgba(0,159,232,.2); }
+    .utama input[type=checkbox], .utama input[type=radio] { width: auto; }
+    .cek { display: flex !important; gap: 8px; align-items: center; font-weight: 400 !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; } th, td { text-align: left; padding: 10px 8px; border-top: 1px solid #e8eff7; vertical-align: middle; }
+    th { font-size: 12px; color: var(--redup); border-top: none; } .gulir { overflow-x: auto; }
+    .kosong { color: var(--redup); text-align: center; padding: 28px 12px; grid-column: 1 / -1; }
+    .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--teks); color: #fff; padding: 10px 18px; border-radius: 99px; font-size: 13px; z-index: 30; }
+    .seg { display: flex; gap: 4px; } .seg label { margin: 0; position: relative; } .seg input { position: absolute; opacity: 0; }
+    .seg span { display: block; padding: 6px 10px; border: 1px solid var(--garis); border-radius: 4px; font-size: 12px; font-weight: 700; color: var(--redup); cursor: pointer; background: #fff; }
+    .seg input:checked + span { color: #fff; }
+    .seg .h input:checked + span { background: var(--hijau); border-color: var(--hijau); } .seg .i input:checked + span { background: #2b7de9; border-color: #2b7de9; }
+    .seg .s input:checked + span { background: #c98a00; border-color: #c98a00; } .seg .a input:checked + span { background: #c0392b; border-color: #c0392b; }
+    .seg input:focus-visible + span { outline: 3px solid #ffb84d; outline-offset: 2px; }
+    .catatan { font-size: 13px; color: var(--redup); margin-top: 12px; }
+    @media (hover: hover) { .kartu.diam:hover { transform: none; box-shadow: none; } }
+    @media (max-width: 560px) { .f { grid-template-columns: 1fr; } }
+
+    /* ---------- KHUSUS ADMIN ---------- */
+    .langkah { list-style: none; display: grid; gap: 10px; }
+    .langkah li { display: flex; gap: 12px; align-items: center; font-size: 14px; }
+    .centang { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--garis); display: grid; place-items: center; flex-shrink: 0; font-size: 13px; color: #fff; }
+    .langkah li.selesai .centang { background: var(--hijau); border-color: var(--hijau); }
+    .langkah li.selesai span { color: var(--redup); }
+    .label.biru { background: var(--biru-muda); color: var(--biru-tua); } .label.merah { background: #fdecec; color: #c0392b; }
+    .utama .cari { max-width: 300px; }
+    table .tombol { white-space: nowrap; }
+    td.aksi-sel { display: flex; gap: 6px; flex-wrap: wrap; }
+    .galat-baris { color: #c0392b; font-size: 12px; }
+    .pengampu td, .pengampu th { text-align: center; } .pengampu td:first-child, .pengampu th:first-child { text-align: left; }
+    .pengampu input { width: 20px; height: 20px; }
+    .banner { background: #fff7e0; border: 1px solid #f1d98a; padding: 12px 16px; border-radius: var(--radius); margin-bottom: 16px; font-size: 14px; }
+    .menu-bawah a { flex: 0 0 25%; }
+  </style>
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+</head>
+
+<body>
+  <!-- Kumpulan ikon (dipakai berulang dengan <use>) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2zm0 0a2 2 0 0 0 2 2h14"/></symbol>
+    <symbol id="i-cbt" viewBox="0 0 24 24"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M9 14l2 2 4-4"/></symbol>
+    <symbol id="i-nilai" viewBox="0 0 24 24"><path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="i-out" viewBox="0 0 24 24"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4"/></symbol>
+    <symbol id="i-task" viewBox="0 0 24 24"><path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h9"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 4.500a3.500 3.500 0 0 1 0 7M18 14a7 7 0 0 1 4 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-board" viewBox="0 0 24 24"><path d="M3 4h18v12H3zM8 20l4-4 4 4"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
+  </svg>
+
+  <!-- Bar biru atas: hanya tampil di HP -->
+  <div class="bar-hp">
+    <a href="admin.html" class="logo">Ruang Informatika</a>
+    <button type="button" id="keluarHp">Keluar</button>
+  </div>
+
+  <div class="app">
+    <!-- ===== KERANGKA: SIDEBAR (laptop) ===== -->
+    <aside class="sidebar">
+      <a href="admin.html" class="logo">Ruang Informatika</a>
+      <nav class="menu" id="menuSamping" aria-label="Menu utama"></nav>   <!-- diisi JavaScript -->
+      <button type="button" class="keluar" id="keluarLaptop">
+        <svg class="ikon"><use href="#i-out"/></svg> Keluar
+      </button>
+    </aside>
+
+    <!-- ===== ISI HALAMAN ===== -->
+    <main class="utama">
+      <div class="banner" id="bannerDemo" hidden><b>Mode demo.</b> Situs dibuka langsung dari file, jadi data hanya contoh dan tersimpan di browser ini. Pasang situs di Cloudflare Pages untuk memakai database sungguhan (lihat README.md). <button type="button" class="tombol putih kecil" id="resetDemo">Reset data demo</button></div>
+      <div class="banner" id="bannerGalat" hidden role="alert"></div>
+
+      <div class="sapaan">
+        <div><h1>Halo, <span id="namaAdmin">Admin</span>!</h1><p id="tanggal"></p></div>
+        <div class="profil"><div><span id="namaProfil">Admin</span><small>Admin sekolah</small></div><span class="avatar" id="avatar">A</span></div>
+      </div>
+
+      <!-- ===== RINGKASAN ===== -->
+      <section id="v-ringkasan">
+        <section class="ringkasan r4" aria-label="Ringkasan">
+          <div class="kartu stat"><span class="stat-ikon"><svg class="ikon"><use href="#i-user"/></svg></span><div><b id="sSiswa">0</b><span>Siswa aktif</span></div></div>
+          <div class="kartu stat"><span class="stat-ikon"><svg class="ikon"><use href="#i-board"/></svg></span><div><b id="sGuru">0</b><span>Guru aktif</span></div></div>
+          <div class="kartu stat"><span class="stat-ikon"><svg class="ikon"><use href="#i-users"/></svg></span><div><b id="sKelas">0</b><span>Kelas</span></div></div>
+          <div class="kartu stat"><span class="stat-ikon"><svg class="ikon"><use href="#i-link"/></svg></span><div><b id="sNon">0</b><span>Akun nonaktif</span></div></div>
+        </section>
+        <section class="kartu diam">
+          <h2>Langkah menyiapkan sekolah</h2>
+          <ol class="langkah" id="langkah"></ol>
+        </section>
+      </section>
+
+      <!-- ===== AKUN ===== -->
+      <section id="v-akun" hidden>
+        <div class="judul-halaman"><h1>Akun</h1><p>Hanya email yang terdaftar di sini yang bisa masuk dengan Google.</p></div>
+        <div class="alat">
+          <div class="alat" style="margin:0">
+            <input type="search" class="cari" id="cari" placeholder="Cari nama atau email..." aria-label="Cari akun">
+            <div class="chips" id="chipsPeran">
+              <button type="button" class="chip" data-f="semua" aria-pressed="true">Semua</button>
+              <button type="button" class="chip" data-f="siswa" aria-pressed="false">Siswa</button>
+              <button type="button" class="chip" data-f="guru" aria-pressed="false">Guru</button>
+              <button type="button" class="chip" data-f="admin" aria-pressed="false">Admin</button>
+            </div>
+          </div>
+          <div class="alat" style="margin:0"><button type="button" class="tombol putih" id="btImpor">Impor CSV</button><button type="button" class="tombol" id="btBaru">Tambah akun</button></div>
+        </div>
+
+        <section class="kartu diam" id="formAkun" hidden style="margin-bottom:16px">
+          <h2 id="fHead">Tambah akun</h2>
+          <form id="fAkun" novalidate><div class="f">
+            <div class="p"><label for="aNama">Nama lengkap</label><input id="aNama" autocomplete="off"></div>
+            <div class="p"><label for="aEmail">Email Google</label><input id="aEmail" type="email" autocomplete="off" placeholder="nama@gmail.com atau nama@sekolah.sch.id"></div>
+            <div><label for="aPeran">Peran</label><select id="aPeran"><option value="siswa">Siswa</option><option value="guru">Guru</option><option value="admin">Admin</option></select></div>
+            <div><label for="aNo" id="lNo">NIS</label><input id="aNo" autocomplete="off"></div>
+            <div id="boxKelas"><label for="aKelas">Kelas</label><select id="aKelas"></select></div>
+            <div style="align-self:end"><label class="cek"><input type="checkbox" id="aAktif" checked> Akun aktif</label></div>
+          </div>
+          <div class="alat" style="margin:16px 0 0"><span class="catatan" style="margin:0">Pastikan emailnya sama dengan akun Google yang dipakai untuk login.</span><span><button type="button" class="tombol putih" id="aBatal">Batal</button> <button type="submit" class="tombol">Simpan</button></span></div>
+          </form>
+        </section>
+
+        <section class="kartu diam" id="boxImpor" hidden style="margin-bottom:16px">
+          <h2>Impor akun dari CSV</h2>
+          <p class="catatan" style="margin:0 0 10px">Kolom: <b>nama, email, peran, nomor_induk, kelas</b>. Peran diisi siswa, guru, atau admin. Kelas wajib untuk siswa dan harus sudah ada di menu Kelas. Email yang sudah ada akan diperbarui. Simpan dari Excel sebagai “CSV”.</p>
+          <div class="alat" style="margin:0 0 10px"><input type="file" id="fileCsv" accept=".csv,text/csv,text/plain" aria-label="Pilih file CSV" style="max-width:340px"><button type="button" class="tombol putih kecil" id="unduhContoh">Unduh contoh CSV</button></div>
+          <div id="pratinjau"></div>
+          <div class="alat" style="margin:14px 0 0"><span id="infoImpor" class="catatan" style="margin:0" role="status"></span><span><button type="button" class="tombol putih" id="batalImpor">Tutup</button> <button type="button" class="tombol" id="jalankanImpor" disabled>Impor</button></span></div>
+        </section>
+
+        <section class="kartu diam">
+          <div class="gulir"><table><thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>Nomor induk</th><th>Kelas</th><th>Status</th><th>Tindakan</th></tr></thead><tbody id="tbAkun"></tbody></table></div>
+          <div class="alat" style="margin:12px 0 0"><span id="infoAkun" class="catatan" style="margin:0"></span><button type="button" class="tombol putih kecil" id="lebih" hidden>Tampilkan lebih banyak</button></div>
+        </section>
+      </section>
+
+      <!-- ===== KELAS ===== -->
+      <section id="v-kelas" hidden>
+        <div class="judul-halaman"><h1>Kelas</h1><p>Buat kelas lebih dulu, lalu masukkan siswa ke kelasnya saat mendaftarkan akun.</p></div>
+        <section class="kartu diam" style="margin-bottom:16px">
+          <form id="fKelas" novalidate><div class="f" style="grid-template-columns:1fr 1fr auto;align-items:end">
+            <div><label for="kNama">Nama kelas</label><input id="kNama" placeholder="mis. X-1" autocomplete="off"></div>
+            <div><label for="kTahun">Tahun ajaran (opsional)</label><input id="kTahun" placeholder="2026/2027" autocomplete="off"></div>
+            <span><button type="button" class="tombol putih" id="kBatal" hidden>Batal</button> <button type="submit" class="tombol" id="kSimpan">Tambah kelas</button></span>
+          </div></form>
+        </section>
+        <div class="grid2" id="gridKelas"></div>
+      </section>
+
+      <!-- ===== PENGAMPU ===== -->
+      <section id="v-pengampu" hidden>
+        <div class="judul-halaman"><h1>Guru pengampu</h1><p>Centang kelas yang diajar tiap guru. Guru hanya melihat siswa di kelas yang ia ampu.</p></div>
+        <section class="kartu diam"><div class="gulir"><table class="pengampu"><thead id="hdPengampu"></thead><tbody id="tbPengampu"></tbody></table></div></section>
+      </section>
+    
+    </main>
+  </div>
+
+  <!-- Menu bawah: hanya tampil di HP -->
+  <nav class="menu-bawah" id="menuBawah" aria-label="Menu utama"></nav>
+
+  <script>
+    const $ = function (id) { return document.getElementById(id); };
+    const esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    function toast(m) { document.querySelectorAll('.toast').forEach(function (x) { x.remove(); }); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = m; document.body.append(t); setTimeout(function () { t.remove(); }, 2600); }
+    function galat(e) { toast((e && e.message) || 'Terjadi kesalahan.'); }
+
+    const menu = [
+      { nama: 'Ringkasan', ikon: 'home', hash: 'ringkasan' }, { nama: 'Akun', ikon: 'users', hash: 'akun' },
+      { nama: 'Kelas', ikon: 'board', hash: 'kelas' },         { nama: 'Pengampu', ikon: 'link', hash: 'pengampu' }
+    ];
+    function gambarMenu() {
+      const h = (location.hash || '#ringkasan').slice(1);
+      const html = menu.map(function (m) {
+        return '<a href="#' + m.hash + '"' + (m.hash === h ? ' aria-current="page"' : '') + '><svg class="ikon"><use href="#i-' + m.ikon + '"/></svg>' + m.nama + '</a>';
+      }).join('');
+      $('menuSamping').innerHTML = html; $('menuBawah').innerHTML = html;
+      ['ringkasan', 'akun', 'kelas', 'pengampu'].forEach(function (v) { $('v-' + v).hidden = v !== h; });
+    }
+
+    // ---------- Data ----------
+    let AKUN = [], KELAS = [], PENGAMPU = [];
+    let filterPeran = 'semua', kata = '', batas = 50, editAkunId = null, editKelasId = null, hasilImpor = [];
+    const namaKelas = function (id) { const k = KELAS.find(function (x) { return x.id === id; }); return k ? k.nama : ''; };
+    const labelPeran = { siswa: ['biru', 'Siswa'], guru: ['hijau', 'Guru'], admin: ['kuning', 'Admin'] };
+
+    async function muatSemua() {
+      try {
+        const h = await Promise.all([ri.data.akun(), ri.data.kelas(), ri.data.pengampu()]);
+        AKUN = h[0]; KELAS = h[1]; PENGAMPU = h[2];
+        $('bannerGalat').hidden = true;
+      } catch (e) { $('bannerGalat').hidden = false; $('bannerGalat').textContent = 'Gagal memuat data: ' + e.message; }
+      gambarSemua();
+    }
+    function gambarSemua() { gambarRingkasan(); gambarAkun(); gambarKelas(); gambarPengampu(); isiPilihanKelas(); }
+
+    // ---------- Ringkasan ----------
+    function gambarRingkasan() {
+      const aktif = function (p) { return AKUN.filter(function (a) { return a.peran === p && a.aktif; }).length; };
+      $('sSiswa').textContent = aktif('siswa'); $('sGuru').textContent = aktif('guru'); $('sKelas').textContent = KELAS.length;
+      $('sNon').textContent = AKUN.filter(function (a) { return !a.aktif; }).length;
+      const guruIds = AKUN.filter(function (a) { return a.peran === 'guru'; }).map(function (a) { return a.id; });
+      const langkah = [
+        [KELAS.length > 0, 'Buat kelas', '#kelas'],
+        [guruIds.length > 0, 'Daftarkan guru', '#akun'],
+        [aktif('siswa') > 0, 'Daftarkan siswa dan masukkan ke kelasnya', '#akun'],
+        [PENGAMPU.some(function (p) { return guruIds.indexOf(p.guru_id) >= 0; }), 'Hubungkan guru ke kelas yang diampu', '#pengampu']
+      ];
+      $('langkah').innerHTML = langkah.map(function (l) {
+        return '<li class="' + (l[0] ? 'selesai' : '') + '"><span class="centang" aria-hidden="true">' + (l[0] ? '✓' : '') + '</span><span>' + l[1] + (l[0] ? ' (selesai)' : '') + '</span>' +
+               (l[0] ? '' : ' <a class="tombol kecil" href="' + l[2] + '">Buka</a>') + '</li>';
+      }).join('');
+    }
+
+    // ---------- Akun ----------
+    function isiPilihanKelas() {
+      const v = $('aKelas').value;
+      $('aKelas').innerHTML = '<option value="">' + (KELAS.length ? 'Pilih kelas' : 'Belum ada kelas') + '</option>' + KELAS.map(function (k) { return '<option value="' + esc(k.id) + '">' + esc(k.nama) + '</option>'; }).join('');
+      $('aKelas').value = v;
+    }
+    function tampilAkun() {
+      const q = kata.trim().toLowerCase();
+      return AKUN.filter(function (a) {
+        return (filterPeran === 'semua' || a.peran === filterPeran) && (!q || a.nama.toLowerCase().indexOf(q) >= 0 || a.email.indexOf(q) >= 0 || String(a.nomor_induk || '').toLowerCase().indexOf(q) >= 0);
+      });
+    }
+    function gambarAkun() {
+      const l = tampilAkun(), potong = l.slice(0, batas);
+      $('tbAkun').innerHTML = potong.length ? potong.map(function (a) {
+        const p = labelPeran[a.peran];
+        return '<tr><td>' + esc(a.nama) + '</td><td>' + esc(a.email) + '</td><td><span class="label ' + p[0] + '">' + p[1] + '</span></td><td>' + esc(a.nomor_induk || '-') + '</td><td>' + esc(namaKelas(a.kelas_id) || '-') + '</td>' +
+          '<td><span class="label ' + (a.aktif ? 'hijau' : 'merah') + '">' + (a.aktif ? 'Aktif' : 'Nonaktif') + '</span></td>' +
+          '<td class="aksi-sel"><button type="button" class="tombol putih kecil" data-a="ubah" data-id="' + esc(a.id) + '">Ubah</button>' +
+          '<button type="button" class="tombol putih kecil" data-a="aktif" data-id="' + esc(a.id) + '">' + (a.aktif ? 'Nonaktifkan' : 'Aktifkan') + '</button>' +
+          '<button type="button" class="tombol bahaya kecil" data-a="hapus" data-id="' + esc(a.id) + '">Hapus</button></td></tr>';
+      }).join('') : '<tr><td colspan="7" class="kosong">' + (AKUN.length ? 'Tidak ada akun yang cocok.' : 'Belum ada akun. Klik “Tambah akun” atau “Impor CSV”.') + '</td></tr>';
+      $('infoAkun').textContent = 'Menampilkan ' + potong.length + ' dari ' + l.length + ' akun';
+      $('lebih').hidden = l.length <= batas;
+    }
+    function sesuaikanForm() {
+      const p = $('aPeran').value;
+      $('boxKelas').hidden = p !== 'siswa';
+      $('lNo').textContent = p === 'guru' ? 'NIP' : p === 'siswa' ? 'NIS' : 'Nomor induk (opsional)';
+    }
+    function bukaFormAkun(a) {
+      editAkunId = a ? a.id : null; $('formAkun').hidden = false; $('boxImpor').hidden = true; $('fHead').textContent = a ? 'Ubah akun' : 'Tambah akun';
+      $('aNama').value = a ? a.nama : ''; $('aEmail').value = a ? a.email : ''; $('aPeran').value = a ? a.peran : 'siswa';
+      $('aNo').value = a ? (a.nomor_induk || '') : ''; $('aKelas').value = a ? (a.kelas_id || '') : ''; $('aAktif').checked = a ? a.aktif : true;
+      sesuaikanForm(); $('aNama').focus(); $('formAkun').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    $('btBaru').addEventListener('click', function () { bukaFormAkun(null); });
+    $('aBatal').addEventListener('click', function () { $('formAkun').hidden = true; });
+    $('aPeran').addEventListener('change', sesuaikanForm);
+    $('fAkun').addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const o = { id: editAkunId, nama: $('aNama').value.trim(), email: $('aEmail').value.trim().toLowerCase(), peran: $('aPeran').value, nomor_induk: $('aNo').value.trim(), kelas_id: $('aKelas').value, aktif: $('aAktif').checked };
+      if (!o.nama) { toast('Isi nama lengkap dulu.'); $('aNama').focus(); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) { toast('Email belum benar.'); $('aEmail').focus(); return; }
+      if (o.peran === 'siswa' && !o.kelas_id) { toast('Pilih kelas untuk siswa. Buat dulu di menu Kelas jika belum ada.'); return; }
+      try { await ri.data.simpanAkun(o); $('formAkun').hidden = true; toast('Akun disimpan.'); await muatSemua(); } catch (err) { galat(err); }
+    });
+    $('tbAkun').addEventListener('click', async function (e) {
+      const b = e.target.closest('button[data-a]'); if (!b) return;
+      const a = AKUN.find(function (x) { return x.id === b.dataset.id; }); if (!a) return;
+      try {
+        if (b.dataset.a === 'ubah') { bukaFormAkun(a); return; }
+        if (b.dataset.a === 'aktif') { await ri.data.setAktif(a.id, !a.aktif); toast(a.aktif ? 'Akun dinonaktifkan. Pengguna tidak bisa masuk lagi.' : 'Akun diaktifkan.'); }
+        if (b.dataset.a === 'hapus') { if (!confirm('Hapus akun ' + a.nama + ' (' + a.email + ')? Orang ini tidak akan bisa masuk lagi.')) return; await ri.data.hapusAkun(a.id); toast('Akun dihapus.'); }
+        await muatSemua();
+      } catch (err) { galat(err); }
+    });
+    $('cari').addEventListener('input', function () { kata = this.value; batas = 50; gambarAkun(); });
+    $('chipsPeran').addEventListener('click', function (e) {
+      const b = e.target.closest('.chip'); if (!b) return; filterPeran = b.dataset.f; batas = 50;
+      document.querySelectorAll('#chipsPeran .chip').forEach(function (c) { c.setAttribute('aria-pressed', c === b); }); gambarAkun();
+    });
+    $('lebih').addEventListener('click', function () { batas += 50; gambarAkun(); });
+
+    // ---------- Impor CSV ----------
+    function bacaCsv(teks) {
+      teks = teks.replace(/^\ufeff/, '');
+      const pemisah = (teks.split('\n')[0].match(/;/g) || []).length > (teks.split('\n')[0].match(/,/g) || []).length ? ';' : ',';
+      const baris = [], b = []; let sel = '', kutip = false, row = [];
+      for (let i = 0; i < teks.length; i++) {
+        const c = teks[i];
+        if (kutip) { if (c === '"') { if (teks[i + 1] === '"') { sel += '"'; i++; } else { kutip = false; } } else { sel += c; } }
+        else if (c === '"') { kutip = true; }
+        else if (c === pemisah) { row.push(sel); sel = ''; }
+        else if (c === '\n' || c === '\r') { if (c === '\r' && teks[i + 1] === '\n') i++; row.push(sel); sel = ''; if (row.some(function (x) { return x.trim() !== ''; })) baris.push(row); row = []; }
+        else { sel += c; }
+      }
+      row.push(sel); if (row.some(function (x) { return x.trim() !== ''; })) baris.push(row);
+      return baris;
+    }
+    function periksaImpor(teks) {
+      const r = bacaCsv(teks); if (r.length < 2) return [];
+      const kolom = r[0].map(function (h) { return h.trim().toLowerCase().replace(/\s+/g, '_'); });
+      const ix = function (n) { return kolom.indexOf(n); };
+      if (ix('nama') < 0 || ix('email') < 0 || ix('peran') < 0) { return null; }
+      const adaDiFile = {};
+      return r.slice(1).map(function (c, n) {
+        const g = function (k) { const i = ix(k); return i >= 0 && c[i] != null ? c[i].trim() : ''; };
+        const o = { no: n + 2, nama: g('nama'), email: g('email').toLowerCase(), peran: g('peran').toLowerCase(), nomor_induk: g('nomor_induk'), kelasNama: g('kelas'), aktif: true, galat: '' };
+        if (!o.nama) o.galat = 'Nama kosong';
+        else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(o.email)) o.galat = 'Email tidak valid';
+        else if (['siswa', 'guru', 'admin'].indexOf(o.peran) < 0) o.galat = 'Peran harus siswa, guru, atau admin';
+        else if (adaDiFile[o.email]) o.galat = 'Email dobel di file ini';
+        else if (o.peran === 'siswa') {
+          const k = KELAS.find(function (x) { return x.nama.trim().toLowerCase() === o.kelasNama.toLowerCase(); });
+          if (!k) o.galat = o.kelasNama ? 'Kelas “' + o.kelasNama + '” belum dibuat' : 'Kelas kosong'; else o.kelas_id = k.id;
+        }
+        if (!o.galat) adaDiFile[o.email] = true;
+        return o;
+      });
+    }
+    function gambarPratinjau() {
+      const ok = hasilImpor.filter(function (o) { return !o.galat; }).length, bad = hasilImpor.length - ok;
+      $('pratinjau').innerHTML = hasilImpor.length ? '<div class="gulir" style="max-height:260px;overflow:auto"><table><thead><tr><th>Baris</th><th>Nama</th><th>Email</th><th>Peran</th><th>Kelas</th><th>Hasil</th></tr></thead><tbody>' +
+        hasilImpor.slice(0, 200).map(function (o) { return '<tr><td>' + o.no + '</td><td>' + esc(o.nama) + '</td><td>' + esc(o.email) + '</td><td>' + esc(o.peran) + '</td><td>' + esc(o.kelasNama || '-') + '</td><td>' + (o.galat ? '<span class="galat-baris">' + esc(o.galat) + '</span>' : '<span class="label hijau">Siap</span>') + '</td></tr>'; }).join('') + '</tbody></table></div>' : '';
+      $('infoImpor').textContent = hasilImpor.length ? ok + ' baris siap diimpor' + (bad ? ', ' + bad + ' baris bermasalah (dilewati)' : '') : '';
+      $('jalankanImpor').disabled = ok === 0;
+    }
+    $('btImpor').addEventListener('click', function () { $('boxImpor').hidden = false; $('formAkun').hidden = true; hasilImpor = []; gambarPratinjau(); $('fileCsv').value = ''; $('boxImpor').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+    $('batalImpor').addEventListener('click', function () { $('boxImpor').hidden = true; });
+    $('fileCsv').addEventListener('change', function () {
+      const f = this.files[0]; if (!f) return;
+      if (f.size > 2 * 1024 * 1024) { toast('File terlalu besar (maksimal 2 MB).'); return; }
+      const fr = new FileReader();
+      fr.onload = function () {
+        const h = periksaImpor(String(fr.result));
+        if (h === null) { hasilImpor = []; gambarPratinjau(); toast('Baris pertama harus berisi kolom: nama, email, peran, nomor_induk, kelas.'); return; }
+        hasilImpor = h; gambarPratinjau();
+      };
+      fr.readAsText(f, 'UTF-8');
+    });
+    $('jalankanImpor').addEventListener('click', async function () {
+      const ok = hasilImpor.filter(function (o) { return !o.galat; });
+      try { this.disabled = true; await ri.data.impor(ok); toast(ok.length + ' akun diimpor.'); $('boxImpor').hidden = true; hasilImpor = []; await muatSemua(); } catch (err) { galat(err); gambarPratinjau(); }
+    });
+    $('unduhContoh').addEventListener('click', function () {
+      const contoh = '\ufeffnama,email,peran,nomor_induk,kelas\nAndi Pratama,andi@gmail.com,siswa,2026001,X-1\nBu Rina,rina@sekolah.sch.id,guru,198001012005012001,\n';
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([contoh], { type: 'text/csv;charset=utf-8' })); a.download = 'contoh-impor-akun.csv'; a.click(); URL.revokeObjectURL(a.href);
+    });
+
+    // ---------- Kelas ----------
+    function gambarKelas() {
+      $('gridKelas').innerHTML = KELAS.length ? KELAS.map(function (k) {
+        const n = AKUN.filter(function (a) { return a.kelas_id === k.id; }).length;
+        const g = PENGAMPU.filter(function (p) { return p.kelas_id === k.id; }).map(function (p) { const x = AKUN.find(function (a) { return a.id === p.guru_id; }); return x ? x.nama : ''; }).filter(Boolean);
+        return '<article class="kartu item"><div class="alat" style="margin:0"><h3>' + esc(k.nama) + '</h3><span class="label biru">' + n + ' siswa</span></div>' +
+          '<p>' + (k.tahun_ajaran ? 'Tahun ajaran ' + esc(k.tahun_ajaran) : 'Tahun ajaran belum diisi') + '</p><p>Guru: ' + (g.length ? esc(g.join(', ')) : 'belum ada') + '</p>' +
+          '<div class="aksi-baris"><button type="button" class="tombol putih kecil" data-a="ubah" data-id="' + esc(k.id) + '">Ubah</button><button type="button" class="tombol bahaya kecil" data-a="hapus" data-id="' + esc(k.id) + '">Hapus</button></div></article>';
+      }).join('') : '<p class="kosong">Belum ada kelas. Tambahkan kelas pertama di atas.</p>';
+    }
+    function resetFormKelas() { editKelasId = null; $('kNama').value = ''; $('kTahun').value = ''; $('kBatal').hidden = true; $('kSimpan').textContent = 'Tambah kelas'; }
+    $('fKelas').addEventListener('submit', async function (e) {
+      e.preventDefault(); const nama = $('kNama').value.trim(); if (!nama) { toast('Isi nama kelas dulu.'); $('kNama').focus(); return; }
+      try { await ri.data.simpanKelas({ id: editKelasId, nama: nama, tahun_ajaran: $('kTahun').value.trim() }); toast('Kelas disimpan.'); resetFormKelas(); await muatSemua(); } catch (err) { galat(err); }
+    });
+    $('kBatal').addEventListener('click', resetFormKelas);
+    $('gridKelas').addEventListener('click', async function (e) {
+      const b = e.target.closest('button[data-a]'); if (!b) return; const k = KELAS.find(function (x) { return x.id === b.dataset.id; }); if (!k) return;
+      if (b.dataset.a === 'ubah') { editKelasId = k.id; $('kNama').value = k.nama; $('kTahun').value = k.tahun_ajaran || ''; $('kBatal').hidden = false; $('kSimpan').textContent = 'Simpan kelas'; $('kNama').focus(); return; }
+      const n = AKUN.filter(function (a) { return a.kelas_id === k.id; }).length;
+      if (!confirm('Hapus kelas ' + k.nama + '?' + (n ? ' ' + n + ' siswa akan menjadi tanpa kelas.' : ''))) return;
+      try { await ri.data.hapusKelas(k.id); toast('Kelas dihapus.'); await muatSemua(); } catch (err) { galat(err); }
+    });
+
+    // ---------- Pengampu ----------
+    function gambarPengampu() {
+      const guru = AKUN.filter(function (a) { return a.peran === 'guru' && a.aktif; });
+      if (!guru.length || !KELAS.length) {
+        $('hdPengampu').innerHTML = ''; $('tbPengampu').innerHTML = '<tr><td class="kosong">' + (!guru.length ? 'Belum ada guru aktif. Daftarkan guru di menu Akun.' : 'Belum ada kelas. Buat kelas di menu Kelas.') + '</td></tr>'; return;
+      }
+      $('hdPengampu').innerHTML = '<tr><th>Guru</th>' + KELAS.map(function (k) { return '<th>' + esc(k.nama) + '</th>'; }).join('') + '</tr>';
+      $('tbPengampu').innerHTML = guru.map(function (g) {
+        return '<tr><td>' + esc(g.nama) + '</td>' + KELAS.map(function (k) {
+          const on = PENGAMPU.some(function (p) { return p.guru_id === g.id && p.kelas_id === k.id; });
+          return '<td><input type="checkbox" data-g="' + esc(g.id) + '" data-k="' + esc(k.id) + '"' + (on ? ' checked' : '') + ' aria-label="' + esc(g.nama) + ' mengampu ' + esc(k.nama) + '"></td>';
+        }).join('') + '</tr>';
+      }).join('');
+    }
+    $('tbPengampu').addEventListener('change', async function (e) {
+      const c = e.target; if (!c.dataset.g) return;
+      try { await ri.data.setPengampu(c.dataset.g, c.dataset.k, c.checked); PENGAMPU = await ri.data.pengampu(); gambarRingkasan(); gambarKelas(); toast(c.checked ? 'Kelas ditambahkan ke guru.' : 'Kelas dilepas dari guru.'); } catch (err) { c.checked = !c.checked; galat(err); }
+    });
+
+    // ---------- Mulai ----------
+    (async function () {
+      const akun = await ri.jaga('admin');     // bukan admin -> dialihkan ke halaman masuk
+      $('namaAdmin').textContent = akun.nama.split(' ')[0]; $('namaProfil').textContent = akun.nama;
+      $('avatar').textContent = akun.nama.split(' ').map(function (k) { return k[0]; }).slice(0, 2).join('').toUpperCase();
+      $('tanggal').textContent = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+      if (!ri.siap) { $('bannerDemo').hidden = false; $('resetDemo').addEventListener('click', function () { if (confirm('Kembalikan data demo ke awal?')) { ri.resetDemo(); muatSemua(); toast('Data demo direset.'); } }); }
+      gambarMenu(); window.addEventListener('hashchange', gambarMenu);
+      await muatSemua();
+    })();
+  </script>
+</body>
+</html>
