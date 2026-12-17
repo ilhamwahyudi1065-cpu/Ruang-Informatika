@@ -1,0 +1,18 @@
+// Pengaturan Cloudflare Worker untuk Ruang Informatika.
+// Cloudflare membaca file ini setiap kali Anda push ke GitHub.
+{
+  "name": "ruang-informatika",            // harus sama dengan nama Worker di Cloudflare
+  "main": "src/index.js",
+  "compatibility_date": "2024-11-01",
+  "workers_dev": true,                     // aktifkan alamat ...workers.dev
+  "keep_vars": true,                       // jangan hapus variabel yang diisi di dashboard
+  "assets": { "directory": "./public", "binding": "ASSETS" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lms-smamq",
+      "database_id": "ISI-DATABASE-ID-D1"    // ganti dengan Database ID dari halaman D1
+    }
+  ],
+  "observability": { "enabled": true }
+}
